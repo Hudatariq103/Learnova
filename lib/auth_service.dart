@@ -64,7 +64,11 @@ class AppUser {
   String get firstName => fullName.trim().split(RegExp(r'\s+')).first;
 
   String get initials {
-    final parts = fullName.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+    final parts = fullName
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((p) => p.isNotEmpty)
+        .toList();
     if (parts.isEmpty) return '?';
     final first = parts.first[0];
     final last = parts.length > 1 ? parts.last[0] : '';
@@ -97,8 +101,10 @@ class AppUser {
         email: j['email'] as String,
         regNo: j['regNo'] as String,
         program: j['program'] as String,
-        role: UserRole.values.firstWhere((r) => r.name == j['role'], orElse: () => UserRole.student),
-        createdAt: DateTime.tryParse(j['createdAt'] as String? ?? '') ?? DateTime.now(),
+        role: UserRole.values.firstWhere((r) => r.name == j['role'],
+            orElse: () => UserRole.student),
+        createdAt: DateTime.tryParse(j['createdAt'] as String? ?? '') ??
+            DateTime.now(),
       );
 }
 
@@ -110,7 +116,12 @@ class _StoredAccount {
   int failedAttempts;
   DateTime? lockedUntil;
 
-  _StoredAccount({required this.user, required this.salt, required this.passwordHash, this.failedAttempts = 0, this.lockedUntil});
+  _StoredAccount(
+      {required this.user,
+      required this.salt,
+      required this.passwordHash,
+      this.failedAttempts = 0,
+      this.lockedUntil});
 
   Map<String, dynamic> toJson() => {
         'user': user.toJson(),
@@ -125,7 +136,9 @@ class _StoredAccount {
         salt: j['salt'] as String,
         passwordHash: j['hash'] as String,
         failedAttempts: (j['failed'] as num?)?.toInt() ?? 0,
-        lockedUntil: j['lockedUntil'] == null ? null : DateTime.tryParse(j['lockedUntil'] as String),
+        lockedUntil: j['lockedUntil'] == null
+            ? null
+            : DateTime.tryParse(j['lockedUntil'] as String),
       );
 }
 
@@ -137,11 +150,16 @@ class _Session {
 
   bool get isExpired => !DateTime.now().isBefore(expiresAt);
 
-  Map<String, dynamic> toJson() => {'userId': userId, 'token': token, 'expiresAt': expiresAt.toIso8601String()};
+  Map<String, dynamic> toJson() => {
+        'userId': userId,
+        'token': token,
+        'expiresAt': expiresAt.toIso8601String()
+      };
 
   static _Session? fromJson(Map<String, dynamic> j) {
     final expires = DateTime.tryParse(j['expiresAt'] as String? ?? '');
-    if (expires == null || j['userId'] == null || j['token'] == null) return null;
+    if (expires == null || j['userId'] == null || j['token'] == null)
+      return null;
     return _Session(j['userId'] as String, j['token'] as String, expires);
   }
 }
@@ -163,8 +181,15 @@ class _MemoryStore {
   static final _MemoryStore instance = _MemoryStore._();
   final Map<String, String> _data = {};
   String? getString(String key) => _data[key];
-  Future<bool> setString(String key, String value) async { _data[key] = value; return true; }
-  Future<bool> remove(String key) async { _data.remove(key); return true; }
+  Future<bool> setString(String key, String value) async {
+    _data[key] = value;
+    return true;
+  }
+
+  Future<bool> remove(String key) async {
+    _data.remove(key);
+    return true;
+  }
 }
 
 class AuthService extends ChangeNotifier {
@@ -238,10 +263,14 @@ class AuthService extends ChangeNotifier {
     _check(Validators.newPassword(password, email: mail), 'password');
 
     if (_accounts.containsKey(mail)) {
-      throw const AuthException('An account with this email already exists. Please sign in.', field: 'email');
+      throw const AuthException(
+          'An account with this email already exists. Please sign in.',
+          field: 'email');
     }
     if (_accounts.values.any((a) => a.user.regNo == reg)) {
-      throw const AuthException('This registration number is already registered.', field: 'regNo');
+      throw const AuthException(
+          'This registration number is already registered.',
+          field: 'regNo');
     }
 
     final salt = _randomString(16);
@@ -253,7 +282,8 @@ class AuthService extends ChangeNotifier {
       program: program,
       createdAt: DateTime.now(),
     );
-    _accounts[mail] = _StoredAccount(user: user, salt: salt, passwordHash: _hashPassword(password, salt));
+    _accounts[mail] = _StoredAccount(
+        user: user, salt: salt, passwordHash: _hashPassword(password, salt));
     await _saveAccounts();
     await _startSession(user);
     return user;
@@ -261,7 +291,8 @@ class AuthService extends ChangeNotifier {
 
   // Sign in ------------------------------------------------------------------
 
-  Future<AppUser> signIn({required String email, required String password}) async {
+  Future<AppUser> signIn(
+      {required String email, required String password}) async {
     await _ensureLoaded();
     final mail = email.trim().toLowerCase();
     _check(Validators.email(mail), 'email');
@@ -282,7 +313,8 @@ class AuthService extends ChangeNotifier {
       throw AuthException(_lockMessage(locked.difference(now)));
     }
 
-    if (!_safeEquals(_hashPassword(password, account.salt), account.passwordHash)) {
+    if (!_safeEquals(
+        _hashPassword(password, account.salt), account.passwordHash)) {
       account.failedAttempts++;
       if (account.failedAttempts >= maxFailedAttempts) {
         account.failedAttempts = 0;
@@ -314,9 +346,12 @@ class AuthService extends ChangeNotifier {
 
   // Profile ------------------------------------------------------------------
 
-  Future<void> updateProfile({required String fullName, required String program}) async {
+  Future<void> updateProfile(
+      {required String fullName, required String program}) async {
     final user = currentUser;
-    if (user == null) throw const AuthException('Your session has ended. Please sign in again.');
+    if (user == null)
+      throw const AuthException(
+          'Your session has ended. Please sign in again.');
     final name = fullName.trim().replaceAll(RegExp(r'\s+'), ' ');
     _check(Validators.fullName(name), 'name');
     _check(Validators.program(program), 'program');
@@ -354,7 +389,8 @@ class AuthService extends ChangeNotifier {
     if (rawAccounts != null) {
       try {
         for (final item in jsonDecode(rawAccounts) as List) {
-          final a = _StoredAccount.fromJson(Map<String, dynamic>.from(item as Map));
+          final a =
+              _StoredAccount.fromJson(Map<String, dynamic>.from(item as Map));
           _accounts[a.user.email] = a;
         }
       } catch (_) {
@@ -364,7 +400,8 @@ class AuthService extends ChangeNotifier {
     final rawSession = _prefs!.getString(_sessionKey);
     if (rawSession != null) {
       try {
-        final s = _Session.fromJson(Map<String, dynamic>.from(jsonDecode(rawSession) as Map));
+        final s = _Session.fromJson(
+            Map<String, dynamic>.from(jsonDecode(rawSession) as Map));
         _StoredAccount? owner;
         for (final a in _accounts.values) {
           if (s != null && a.user.id == s.userId) owner = a;
@@ -382,12 +419,14 @@ class AuthService extends ChangeNotifier {
   }
 
   Future<void> _saveAccounts() async {
-    await _prefs?.setString(_accountsKey, jsonEncode(_accounts.values.map((a) => a.toJson()).toList()));
+    await _prefs?.setString(_accountsKey,
+        jsonEncode(_accounts.values.map((a) => a.toJson()).toList()));
   }
 
   Future<void> _startSession(AppUser user) async {
     _user = user;
-    _session = _Session(user.id, _randomString(32), DateTime.now().add(sessionLength));
+    _session =
+        _Session(user.id, _randomString(32), DateTime.now().add(sessionLength));
     await _prefs?.setString(_sessionKey, jsonEncode(_session!.toJson()));
     notifyListeners();
   }
@@ -400,13 +439,14 @@ class AuthService extends ChangeNotifier {
     Future.microtask(notifyListeners);
   }
 
-  String _randomString(int bytes) => base64UrlEncode(List<int>.generate(bytes, (_) => _random.nextInt(256)));
+  String _randomString(int bytes) =>
+      base64UrlEncode(List<int>.generate(bytes, (_) => _random.nextInt(256)));
 
   /// PBKDF2 with HMAC-SHA256 (one 32-byte block). A salt makes the same
   /// password give a different hash for every user; many rounds make
   /// guessing slow.
-  static String _hashPassword(String password, String salt) =>
-      base64Encode(pbkdf2Sha256(utf8.encode(password), utf8.encode(salt), _hashIterations));
+  static String _hashPassword(String password, String salt) => base64Encode(
+      pbkdf2Sha256(utf8.encode(password), utf8.encode(salt), _hashIterations));
 
   /// Compares every character, so timing does not show where they differ.
   static bool _safeEquals(String a, String b) {
@@ -420,7 +460,8 @@ class AuthService extends ChangeNotifier {
 
   /// Only for tests: the saved accounts text.
   @visibleForTesting
-  String debugStoredAccounts() => _MemoryStore.instance.getString(_accountsKey) ?? '';
+  String debugStoredAccounts() =>
+      _MemoryStore.instance.getString(_accountsKey) ?? '';
 
   /// Only for tests: forget what is loaded, like restarting the app.
   /// With [clearStorage] the saved accounts are deleted too.
@@ -440,7 +481,8 @@ class AuthService extends ChangeNotifier {
 class RequireAuth extends StatelessWidget {
   final Widget child;
   final Permission permission;
-  const RequireAuth({super.key, required this.child, this.permission = Permission.useApp});
+  const RequireAuth(
+      {super.key, required this.child, this.permission = Permission.useApp});
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -453,15 +495,23 @@ class RequireAuth extends StatelessWidget {
             body: SafeArea(
               child: PageBody(children: [
                 const SizedBox(height: 60),
-                const Center(child: RoundIcon(Icons.lock_outline_rounded, color: C.lavender, size: 70)),
+                const Center(
+                    child: RoundIcon(Icons.lock_outline_rounded,
+                        color: C.lavender, size: 70)),
                 const SizedBox(height: 20),
-                Heading(signedIn ? 'Access denied' : 'Please sign in',
-                    signedIn ? 'Your account does not have permission to open this page.' : 'Your session has ended. Sign in to continue.'),
+                Heading(
+                    signedIn ? 'Access denied' : 'Please sign in',
+                    signedIn
+                        ? 'Your account does not have permission to open this page.'
+                        : 'Your session has ended. Sign in to continue.'),
                 PrimaryButton(signedIn ? 'Go back' : 'Go to sign in', () {
                   if (signedIn) {
                     Navigator.maybePop(context);
                   } else {
-                    Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute<void>(builder: (_) => const LoginScreen()), (_) => false);
+                    Navigator.of(context).pushAndRemoveUntil(
+                        MaterialPageRoute<void>(
+                            builder: (_) => const LoginScreen()),
+                        (_) => false);
                   }
                 }),
               ]),
