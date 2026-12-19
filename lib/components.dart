@@ -50,20 +50,43 @@ void demo(BuildContext context, [String message = 'UI preview only — backend w
 void sheet(BuildContext context, Widget child) => showModalBottomSheet<void>(context: context, isScrollControlled: true, useSafeArea: true, builder: (ctx) => Padding(padding: EdgeInsets.fromLTRB(22, 0, 22, 22 + MediaQuery.of(ctx).viewInsets.bottom), child: SingleChildScrollView(child: child)));
 void confirm(BuildContext context, String title, String message) => showDialog<void>(context: context, builder: (ctx) => AlertDialog(title: Text(title), content: Text(message), actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Back')), FilledButton(onPressed: () { Navigator.pop(ctx); demo(context); }, child: const Text('Confirm'))]));
 
+/// Centres the page content. With [wide], tablets and desktops get a wider
+/// page where neighbouring cards sit side by side; phones keep one column.
 class PageBody extends StatelessWidget {
   final List<Widget> children;
-  final bool scroll;
-  const PageBody({super.key, required this.children, this.scroll = true});
-  @override Widget build(BuildContext context) {
-    final content = Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 560), child: Padding(padding: const EdgeInsets.fromLTRB(22, 12, 22, 24), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: children))));
+  final bool scroll, wide;
+  const PageBody({super.key, required this.children, this.scroll = true, this.wide = false});
+
+  /// Puts cards that follow each other into rows of two.
+  static List<Widget> _pairCards(List<Widget> items) {
+    bool isCard(int i) => i < items.length && (items[i] is SoftCard || items[i] is PhotoBanner);
+    final result = <Widget>[];
+    var i = 0;
+    while (i < items.length) {
+      if (!isCard(i) || !isCard(i + 1)) { result.add(items[i++]); continue; }
+      while (isCard(i)) {
+        final second = isCard(i + 1) ? items[i + 1] : const SizedBox.shrink();
+        result.add(IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Expanded(child: items[i]), const SizedBox(width: 12), Expanded(child: second)])));
+        i += isCard(i + 1) ? 2 : 1;
+      }
+    }
+    return result;
+  }
+
+  @override Widget build(BuildContext context) => wide ? LayoutBuilder(builder: (_, box) => _page(box.maxWidth >= 700)) : _page(false);
+
+  Widget _page(bool twoColumns) {
+    final children = twoColumns ? _pairCards(this.children) : this.children;
+    final content = Center(child: ConstrainedBox(constraints: BoxConstraints(maxWidth: twoColumns ? 1000 : 560), child: Padding(padding: const EdgeInsets.fromLTRB(22, 12, 22, 24), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: children))));
     return scroll ? SingleChildScrollView(child: content) : content;
   }
 }
 class ScreenFrame extends StatelessWidget {
   final List<Widget> children;
   final Widget? action;
-  const ScreenFrame({super.key, required this.children, this.action});
-  @override Widget build(BuildContext context) => Scaffold(appBar: AppBar(leading: IconButton(onPressed: () => Navigator.maybePop(context), icon: const Icon(Icons.arrow_back_rounded)), actions: action == null ? const [SizedBox(width: 8)] : [action!, const SizedBox(width: 8)]), body: SafeArea(top:false, child: PageBody(children: children)));
+  final bool wide;
+  const ScreenFrame({super.key, required this.children, this.action, this.wide = false});
+  @override Widget build(BuildContext context) => Scaffold(appBar: AppBar(leading: IconButton(onPressed: () => Navigator.maybePop(context), icon: const Icon(Icons.arrow_back_rounded)), actions: action == null ? const [SizedBox(width: 8)] : [action!, const SizedBox(width: 8)]), body: SafeArea(top:false, child: PageBody(wide: wide, children: children)));
 }
 class Heading extends StatelessWidget {
   final String title, subtitle;

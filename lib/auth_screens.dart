@@ -28,7 +28,7 @@ class _SplashScreenState extends State<SplashScreen> {
     Positioned(top:-100,left:-110,child:Container(width:270,height:270,decoration:const BoxDecoration(color:C.mint,shape:BoxShape.circle))),
     Positioned(bottom:-125,right:-75,child:Container(width:290,height:290,decoration:const BoxDecoration(color:C.lavender,shape:BoxShape.circle))),
     Positioned(bottom:-95,left:-65,child:Container(width:180,height:180,decoration:BoxDecoration(color:C.lavender.withAlpha(90),shape:BoxShape.circle))),
-    Center(child:Column(mainAxisSize:MainAxisSize.min,children:[const Logo(size:110),const SizedBox(height:10),const Text('Learnova',style:TextStyle(fontSize:48,fontWeight:FontWeight.w900,letterSpacing:-2)),const Text('Learn. Share. Grow.',style:TextStyle(color:C.muted,fontSize:16)),const SizedBox(height:70),SizedBox(width:60,child:LinearProgressIndicator(minHeight:4,color:C.purple,backgroundColor:C.lavender,borderRadius:BorderRadius.circular(10))),const SizedBox(height:12),TextButton(onPressed:next,child:const Text('Continue'))]))]));
+    Center(child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[const Logo(size:110),const SizedBox(height:10),const Text('Learnova',style:TextStyle(fontSize:48,fontWeight:FontWeight.w900,letterSpacing:-2)),const Text('Learn. Share. Grow.',style:TextStyle(color:C.muted,fontSize:16)),const SizedBox(height:70),SizedBox(width:60,child:LinearProgressIndicator(minHeight:4,color:C.purple,backgroundColor:C.lavender,borderRadius:BorderRadius.circular(10))),const SizedBox(height:12),TextButton(onPressed:next,child:const Text('Continue'))])))]));
 }
 
 class WelcomeScreen extends StatelessWidget {
