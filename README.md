@@ -14,7 +14,9 @@ The project focuses on providing students with a simple and organized environmen
 - **PDF Viewer** – Preview resource documents.
 - **Skill Exchange** – Discover students and explore skills they can share.
 - **Student Profiles** – View student details and connect with other learners.
-- **Session Management** – Request, reschedule, and manage learning sessions.
+- **Session Management** – Request, accept, reschedule, cancel, and complete learning sessions.
+- **Bookmarks** – Save library resources and find them in the Saved tab.
+- **Local Storage** – Accounts, skills, sessions, and bookmarks stay saved after a refresh or restart.
 - **Achievements** – View contributions and achievements.
 - **Profile Management** – Manage account information and skills.
 
@@ -25,6 +27,7 @@ The project focuses on providing students with a simple and organized environmen
 - Material Design 3
 - Custom Authentication Logic
 - SHA-256 / PBKDF2 Password Hashing
+- shared_preferences (local storage)
 
 ## 📱 Application Screens
 
@@ -60,6 +63,7 @@ Learnova/
 │   ├── main.dart
 │   ├── components.dart
 │   ├── auth_service.dart
+│   ├── app_data.dart
 │   ├── auth_screens.dart
 │   ├── main_screens.dart
 │   ├── library_screens.dart
@@ -121,8 +125,10 @@ flutter run
 To run specifically in Chrome:
 
 ```bash
-flutter run -d chrome
+flutter run -d chrome --web-port 8124
 ```
+
+Use the same port every time, because the browser saves data separately for each port.
 
 ## 🔐 Authentication
 
@@ -157,9 +163,9 @@ flutter analyze
 
 This version is a Flutter UI prototype with locally implemented authentication.
 
-- User accounts are stored in memory and are not permanently saved.
+- Accounts, skills, sessions and bookmarks are saved only on the device or browser in use.
 - No Firebase or external database is connected.
-- Academic resources and session information use sample data.
+- Academic resources and other students are sample data, so session requests are not sent to real users.
 - PDF viewing, uploads, downloads, and other backend-dependent actions are prototype implementations.
 - Email verification and password reset are not connected to an email service.
 

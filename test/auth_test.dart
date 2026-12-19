@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:learnova/main.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   group('SHA-256', () {
@@ -58,6 +59,7 @@ void main() {
         fullName: 'Afiaa Khan', email: 'afiaa@uni.edu', regNo: '231561', program: 'BSCS / Semester 5', password: 'Secure#2026');
 
     setUp(() {
+      SharedPreferences.setMockInitialValues({});
       auth.resetForTest(clearStorage: true);
     });
 

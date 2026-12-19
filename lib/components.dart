@@ -66,7 +66,8 @@ void sheet(BuildContext context, Widget child) => showModalBottomSheet<void>(
         padding: EdgeInsets.fromLTRB(
             22, 0, 22, 22 + MediaQuery.of(ctx).viewInsets.bottom),
         child: SingleChildScrollView(child: child)));
-void confirm(BuildContext context, String title, String message) =>
+void confirm(BuildContext context, String title, String message,
+        [VoidCallback? onConfirm]) =>
     showDialog<void>(
         context: context,
         builder: (ctx) =>
@@ -77,7 +78,7 @@ void confirm(BuildContext context, String title, String message) =>
               FilledButton(
                   onPressed: () {
                     Navigator.pop(ctx);
-                    demo(context);
+                    onConfirm == null ? demo(context) : onConfirm();
                   },
                   child: const Text('Confirm'))
             ]));

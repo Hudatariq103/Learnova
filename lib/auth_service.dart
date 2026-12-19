@@ -4,8 +4,8 @@ part of 'main.dart';
 // AUTHENTICATION  = "Who are you?"   -> sign up, sign in, session, sign out
 // AUTHORIZATION   = "What may you do?" -> roles + permissions + guarded routes
 //
-// This version keeps accounts in the app's memory (no extra packages and no
-// server needed). Accounts last until the app is fully closed. Passwords are never stored: only a salted
+// This version saves accounts on this device only (shared_preferences, no
+// server needed). Passwords are never stored: only a salted
 // PBKDF2-SHA256 hash is saved. When Firebase is added later, only the inside
 // of AuthService has to change; the screens call the same methods.
 // ---------------------------------------------------------------------------
@@ -174,24 +174,6 @@ class AuthException implements Exception {
   String toString() => message;
 }
 
-/// Simple key-value storage kept in memory. It has the same methods as
-/// SharedPreferences, so it can be swapped for real storage later.
-class _MemoryStore {
-  _MemoryStore._();
-  static final _MemoryStore instance = _MemoryStore._();
-  final Map<String, String> _data = {};
-  String? getString(String key) => _data[key];
-  Future<bool> setString(String key, String value) async {
-    _data[key] = value;
-    return true;
-  }
-
-  Future<bool> remove(String key) async {
-    _data.remove(key);
-    return true;
-  }
-}
-
 class AuthService extends ChangeNotifier {
   AuthService._();
   static final AuthService instance = AuthService._();
@@ -207,7 +189,7 @@ class AuthService extends ChangeNotifier {
 
   final Map<String, _StoredAccount> _accounts = {}; // key = lower-case email
   final Random _random = Random.secure();
-  _MemoryStore? _prefs;
+  SharedPreferences? _prefs;
   Future<void>? _loading;
   _Session? _session;
   AppUser? _user;
@@ -384,7 +366,7 @@ class AuthService extends ChangeNotifier {
   Future<void> _ensureLoaded() => _loading ??= _load();
 
   Future<void> _load() async {
-    _prefs = _MemoryStore.instance;
+    _prefs = await SharedPreferences.getInstance();
     final rawAccounts = _prefs!.getString(_accountsKey);
     if (rawAccounts != null) {
       try {
@@ -409,6 +391,7 @@ class AuthService extends ChangeNotifier {
         if (s != null && owner != null && !s.isExpired) {
           _session = s;
           _user = owner.user;
+          AppData.instance.load(_prefs!, s.userId);
         } else {
           await _prefs!.remove(_sessionKey);
         }
@@ -428,6 +411,7 @@ class AuthService extends ChangeNotifier {
     _session =
         _Session(user.id, _randomString(32), DateTime.now().add(sessionLength));
     await _prefs?.setString(_sessionKey, jsonEncode(_session!.toJson()));
+    AppData.instance.load(_prefs!, user.id);
     notifyListeners();
   }
 
@@ -460,14 +444,13 @@ class AuthService extends ChangeNotifier {
 
   /// Only for tests: the saved accounts text.
   @visibleForTesting
-  String debugStoredAccounts() =>
-      _MemoryStore.instance.getString(_accountsKey) ?? '';
+  String debugStoredAccounts() => _prefs?.getString(_accountsKey) ?? '';
 
   /// Only for tests: forget what is loaded, like restarting the app.
   /// With [clearStorage] the saved accounts are deleted too.
   @visibleForTesting
   void resetForTest({bool clearStorage = false}) {
-    if (clearStorage) _MemoryStore.instance._data.clear();
+    if (clearStorage) _prefs?.clear();
     _accounts.clear();
     _session = null;
     _user = null;

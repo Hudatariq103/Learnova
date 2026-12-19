@@ -9,23 +9,93 @@ class SessionsScreen extends StatefulWidget {
 class _SessionsScreenState extends State<SessionsScreen> {
   int tab = 1;
   void feedback() => sheet(context, const FeedbackPanel());
-  void detail() => sheet(
+  void detail(Session s) => sheet(
       context,
       Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Heading(
-            tab == 0
-                ? 'Python basics'
-                : tab == 1
-                    ? 'Flutter basics'
-                    : 'Figma essentials',
-            'Sample learning session'),
-        const InfoLine(Icons.person_outline, 'Ayesha Khan'),
-        const InfoLine(Icons.calendar_today_outlined, 'Thursday, 10 December'),
-        const InfoLine(Icons.access_time_rounded, '11:00 AM - 12:00 PM'),
-        const InfoLine(Icons.location_on_outlined, 'University Library'),
+        Heading(s.skill, 'Learning session'),
+        InfoLine(Icons.person_outline, s.partner),
+        ...info(s),
         const SizedBox(height: 12),
         PrimaryButton('Close', () => Navigator.pop(context))
       ]));
+  List<Widget> info(Session s) => [
+        InfoLine(Icons.calendar_today_outlined, s.date(context)),
+        InfoLine(Icons.access_time_rounded, s.time(context)),
+        InfoLine(
+            s.online ? Icons.link_rounded : Icons.location_on_outlined, s.place)
+      ];
+
+  void setStatus(Session s, int status) {
+    s.status = status;
+    AppData.instance.save();
+  }
+
+  void remove(Session s) {
+    AppData.instance.sessions.remove(s);
+    AppData.instance.save();
+  }
+
+  Widget card(Session s) => SoftCard(
+      color: [C.yellow, C.mint, C.lavender][tab],
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (tab == 1) ...[
+          const StudyPhoto('session', height: 145),
+          const SizedBox(height: 12)
+        ],
+        Row(children: [
+          const RoundIcon(Icons.calendar_month_outlined, size: 44),
+          const SizedBox(width: 10),
+          Expanded(
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                Text(s.skill,
+                    style: const TextStyle(
+                        fontSize: 18, fontWeight: FontWeight.w800)),
+                Text('With ${s.partner}',
+                    style: const TextStyle(fontSize: 12, color: C.muted))
+              ])),
+          RoundIcon(Icons.more_horiz_rounded, size: 34, onTap: () => detail(s))
+        ]),
+        const SizedBox(height: 12),
+        Tag(['Pending', 'Accepted', 'Completed'][tab], color: Colors.white),
+        const SizedBox(height: 14),
+        ...info(s),
+        const SizedBox(height: 8),
+        if (tab == 0) ...[
+          Row(children: [
+            Expanded(child: SmallButton('Accept', () => setStatus(s, 1))),
+            const SizedBox(width: 8),
+            Expanded(child: SmallButton('Decline', () => remove(s)))
+          ]),
+          TextButton(
+              onPressed: () => confirm(context, 'Delete pending request?',
+                  'This request will be removed.', () => remove(s)),
+              child: const Text('Delete my pending request'))
+        ] else if (tab == 1) ...[
+          Row(children: [
+            Expanded(
+                child: SmallButton(
+                    'Reschedule',
+                    () => push(context, BookSessionScreen(session: s),
+                        need: Permission.bookSession))),
+            const SizedBox(width: 8),
+            Expanded(
+                child: SmallButton(
+                    'Cancel',
+                    () => confirm(context, 'Cancel session?',
+                        'This session will be removed.', () => remove(s))))
+          ]),
+          Center(
+              child: TextButton(
+                  onPressed: () => setStatus(s, 2),
+                  child: const Text('Mark as complete')))
+        ] else
+          SizedBox(
+              width: double.infinity,
+              child: SmallButton('Give feedback', feedback))
+      ]));
+
   @override
   Widget build(BuildContext context) => PageBody(wide: true, children: [
         Row(children: [
@@ -40,88 +110,12 @@ class _SessionsScreenState extends State<SessionsScreen> {
         SectionTitle(tab == 0
             ? 'Session requests'
             : tab == 1
-                ? 'Your next session'
+                ? 'Your upcoming sessions'
                 : 'Learning history'),
-        SoftCard(
-            color: tab == 0
-                ? C.yellow
-                : tab == 1
-                    ? C.mint
-                    : C.lavender,
-            child:
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              if (tab == 1) ...[
-                const StudyPhoto('session', height: 145),
-                const SizedBox(height: 12)
-              ],
-              Row(children: [
-                const RoundIcon(Icons.calendar_month_outlined, size: 44),
-                const SizedBox(width: 10),
-                Expanded(
-                    child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                      Text(
-                          tab == 0
-                              ? 'Python basics'
-                              : tab == 1
-                                  ? 'Flutter basics'
-                                  : 'Figma essentials',
-                          style: const TextStyle(
-                              fontSize: 18, fontWeight: FontWeight.w800)),
-                      Text(tab == 0 ? 'With Omar Khan' : 'With Ayesha Khan',
-                          style: const TextStyle(fontSize: 12, color: C.muted))
-                    ])),
-                RoundIcon(Icons.more_horiz_rounded, size: 34, onTap: detail)
-              ]),
-              const SizedBox(height: 12),
-              Tag(
-                  tab == 0
-                      ? 'Pending'
-                      : tab == 1
-                          ? 'Accepted'
-                          : 'Completed',
-                  color: Colors.white),
-              const SizedBox(height: 14),
-              InfoLine(Icons.calendar_today_outlined,
-                  tab == 2 ? 'Monday, 7 December' : 'Thursday, 10 December'),
-              const InfoLine(Icons.access_time_rounded, '11:00 AM - 12:00 PM'),
-              const InfoLine(Icons.location_on_outlined, 'University Library'),
-              const SizedBox(height: 8),
-              if (tab == 0) ...[
-                Row(children: [
-                  Expanded(child: SmallButton('Accept', () => demo(context))),
-                  const SizedBox(width: 8),
-                  Expanded(child: SmallButton('Decline', () => demo(context)))
-                ]),
-                TextButton(
-                    onPressed: () => confirm(context, 'Delete pending request?',
-                        'This demonstrates the delete action for an eligible request.'),
-                    child: const Text('Delete my pending request'))
-              ] else if (tab == 1) ...[
-                Row(children: [
-                  Expanded(
-                      child: SmallButton(
-                          'Reschedule',
-                          () => push(
-                              context, const BookSessionScreen(edit: true),
-                              need: Permission.bookSession))),
-                  const SizedBox(width: 8),
-                  Expanded(
-                      child: SmallButton(
-                          'Cancel',
-                          () => confirm(context, 'Cancel session?',
-                              'This is only a preview of the cancellation dialog.')))
-                ]),
-                Center(
-                    child: TextButton(
-                        onPressed: () => demo(context),
-                        child: const Text('Mark as complete')))
-              ] else
-                SizedBox(
-                    width: double.infinity,
-                    child: SmallButton('Give feedback', feedback))
-            ])),
+        for (final s in AppData.instance.sessionsWith(tab)) card(s),
+        if (AppData.instance.sessionsWith(tab).isEmpty)
+          const SoftCard(child: Text('No sessions here yet.')),
+        const SizedBox(height: 4),
         SoftCard(
             color: C.lavender,
             child: const Column(
@@ -145,30 +139,56 @@ class _SessionsScreenState extends State<SessionsScreen> {
 }
 
 class BookSessionScreen extends StatefulWidget {
-  final bool edit;
-  const BookSessionScreen({super.key, this.edit = false});
+  /// The session to reschedule, or null to book a new one.
+  final Session? session;
+  const BookSessionScreen({super.key, this.session});
   @override
   State<BookSessionScreen> createState() => _BookSessionScreenState();
 }
 
 class _BookSessionScreenState extends State<BookSessionScreen> {
-  int mode = 0;
-  DateTime? date;
-  TimeOfDay? time;
+  late final old = widget.session;
+  late String partner = old?.partner ?? peers.first.name;
+  late String skill = old?.skill ?? 'Flutter basics';
+  late String place = old?.place ?? '';
+  late bool online = old?.online ?? false;
+  late int minutes = old?.minutes ?? 60;
+  late DateTime? date = old?.start;
+  late TimeOfDay time = old == null
+      ? const TimeOfDay(hour: 11, minute: 0)
+      : TimeOfDay.fromDateTime(old!.start);
+
+  void submit() {
+    final d = date;
+    if (d == null) return demo(context, 'Please choose a date.');
+    final start = DateTime(d.year, d.month, d.day, time.hour, time.minute);
+    if (start.isBefore(DateTime.now()))
+      return demo(context, 'Please choose a time in the future.');
+    if (place.trim().isEmpty)
+      return demo(
+          context, 'Please enter the meeting ${online ? 'link' : 'location'}.');
+    AppData.instance.sessions
+      ..remove(old)
+      ..add(Session(partner, skill, place.trim(), online, start, minutes,
+          old?.status ?? 0));
+    AppData.instance.save();
+    Navigator.pop(context);
+    demo(context,
+        old == null ? 'Request added to Pending.' : 'Session updated.');
+  }
+
   Future<void> pickDate() async {
     final now = DateTime.now();
     final v = await showDatePicker(
         context: context,
-        initialDate: date ?? now,
+        initialDate: date != null && date!.isAfter(now) ? date : now,
         firstDate: now,
         lastDate: DateTime(now.year + 2));
     if (v != null && mounted) setState(() => date = v);
   }
 
   Future<void> pickTime() async {
-    final v = await showTimePicker(
-        context: context,
-        initialTime: time ?? const TimeOfDay(hour: 11, minute: 0));
+    final v = await showTimePicker(context: context, initialTime: time);
     if (v != null && mounted) setState(() => time = v);
   }
 
@@ -195,16 +215,20 @@ class _BookSessionScreenState extends State<BookSessionScreen> {
           ]));
   @override
   Widget build(BuildContext context) => ScreenFrame(children: [
-        Heading(widget.edit ? 'Reschedule session' : 'Book a session',
+        Heading(old != null ? 'Reschedule session' : 'Book a session',
             'Choose a time that works for both of you.'),
-        const SelectField(
-            'Learning partner', ['Ayesha Khan', 'Omar Khan', 'Sara Malik']),
-        const SelectField('Skill', [
-          'Flutter basics',
-          'Figma essentials',
-          'Python basics',
-          'Data Analysis'
-        ]),
+        SelectField('Learning partner', [for (final p in peers) p.name],
+            initial: partner, onChanged: (v) => partner = v!),
+        SelectField(
+            'Skill',
+            const [
+              'Flutter basics',
+              'Figma essentials',
+              'Python basics',
+              'Data Analysis'
+            ],
+            initial: skill,
+            onChanged: (v) => skill = v!),
         picker(
             'Date',
             date == null
@@ -212,22 +236,28 @@ class _BookSessionScreenState extends State<BookSessionScreen> {
                 : MaterialLocalizations.of(context).formatMediumDate(date!),
             Icons.calendar_today_outlined,
             pickDate),
-        picker('Time', time == null ? '11:00 AM' : time!.format(context),
-            Icons.access_time_rounded, pickTime),
-        const SelectField('Duration',
-            ['60 minutes', '30 minutes', '45 minutes', '90 minutes']),
+        picker(
+            'Time', time.format(context), Icons.access_time_rounded, pickTime),
+        SelectField('Duration',
+            const ['60 minutes', '30 minutes', '45 minutes', '90 minutes'],
+            initial: '$minutes minutes',
+            onChanged: (v) => minutes = int.parse(v!.split(' ').first)),
         const Text('Meeting mode',
             style: TextStyle(
                 fontSize: 12, color: C.muted, fontWeight: FontWeight.w600)),
         const SizedBox(height: 7),
-        PillTabs(const ['In person', 'Online'], mode,
-            (i) => setState(() => mode = i)),
-        LabelField(mode == 0 ? 'Meeting location' : 'Meeting link',
-            mode == 0 ? 'University Library' : 'https://meeting-link.example',
-            key: ValueKey(mode)),
+        PillTabs(
+            const ['In person', 'Online'],
+            online ? 1 : 0,
+            (i) => setState(() {
+                  if (online != (i == 1)) place = '';
+                  online = i == 1;
+                })),
+        LabelField(online ? 'Meeting link' : 'Meeting location',
+            online ? 'https://meeting-link.example' : 'University Library',
+            key: ValueKey(online), initial: place, onChanged: (v) => place = v),
         const SizedBox(height: 8),
-        PrimaryButton(
-            widget.edit ? 'Save changes' : 'Send request', () => demo(context))
+        PrimaryButton(old != null ? 'Save changes' : 'Send request', submit)
       ]);
 }
 

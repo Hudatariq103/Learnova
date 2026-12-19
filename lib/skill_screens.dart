@@ -177,17 +177,42 @@ class StudentDetailsScreen extends StatelessWidget {
 
 class ManageSkillsScreen extends StatelessWidget {
   const ManageSkillsScreen({super.key});
-  void editSkill(BuildContext context, String skill) => sheet(
-      context,
-      Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Heading(skill.isEmpty ? 'Add a skill' : 'Edit skill'),
-        LabelField('Skill name', 'e.g. Flutter',
-            initial: skill.isEmpty ? null : skill),
-        PrimaryButton('Save skill', () {
-          Navigator.pop(context);
-          demo(context);
-        })
-      ]));
+
+  /// Adds a new skill, or renames [old] when it is given.
+  void editSkill(BuildContext context, List<String> skills, [String? old]) {
+    final form = GlobalKey<FormState>();
+    var name = old ?? '';
+    sheet(
+        context,
+        Form(
+            key: form,
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Heading(old == null ? 'Add a skill' : 'Edit skill'),
+                  LabelField('Skill name', 'e.g. Flutter',
+                      initial: old,
+                      formatters: [LengthLimitingTextInputFormatter(30)],
+                      onChanged: (v) => name = v.trim(),
+                      validator: (_) {
+                        if (name.isEmpty) return 'Please enter a skill';
+                        final exists = skills.any((s) =>
+                            s != old && s.toLowerCase() == name.toLowerCase());
+                        return exists
+                            ? 'This skill is already in your list'
+                            : null;
+                      }),
+                  PrimaryButton('Save skill', () {
+                    if (!form.currentState!.validate()) return;
+                    old == null
+                        ? skills.add(name)
+                        : skills[skills.indexOf(old)] = name;
+                    AppData.instance.save();
+                    Navigator.pop(context);
+                  })
+                ])));
+  }
+
   Widget skillGroup(BuildContext context, String title, String sub,
           List<String> skills, Color color) =>
       SoftCard(
@@ -199,6 +224,7 @@ class ManageSkillsScreen extends StatelessWidget {
                     const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
             Text(sub, style: const TextStyle(color: C.muted, fontSize: 12)),
             const SizedBox(height: 12),
+            if (skills.isEmpty) const Text('No skills added yet.'),
             for (final s in skills) ...[
               Container(
                   padding: const EdgeInsets.fromLTRB(14, 0, 3, 0),
@@ -211,30 +237,35 @@ class ManageSkillsScreen extends StatelessWidget {
                             style:
                                 const TextStyle(fontWeight: FontWeight.w600))),
                     IconButton(
-                        onPressed: () => editSkill(context, s),
+                        onPressed: () => editSkill(context, skills, s),
                         icon: const Icon(Icons.edit_outlined, size: 18)),
                     IconButton(
                         onPressed: () => confirm(context, 'Remove skill?',
-                            'Preview of skill removal.'),
+                                '$s will be removed from your list.', () {
+                              skills.remove(s);
+                              AppData.instance.save();
+                            }),
                         icon: const Icon(Icons.close_rounded, size: 18))
                   ])),
               const SizedBox(height: 7)
             ],
             TextButton.icon(
-                onPressed: () => editSkill(context, ''),
+                onPressed: () => editSkill(context, skills),
                 icon: const Icon(Icons.add_rounded, size: 18),
                 label: const Text('Add a skill'))
           ]));
   @override
-  Widget build(BuildContext context) => ScreenFrame(wide: true, children: [
-        const Heading(
-            'My skills', 'Build a profile that helps others find you.'),
-        skillGroup(context, 'I can teach', 'Share what you already know.',
-            const ['Flutter', 'C++'], C.mint),
-        skillGroup(context, 'I want to learn', 'Discover something new.',
-            const ['Figma', 'Public speaking'], C.lavender),
-        const SizedBox(height: 16),
-        PrimaryButton('Save skills', () => demo(context),
-            icon: Icons.check_rounded)
-      ]);
+  Widget build(BuildContext context) => ListenableBuilder(
+      listenable: AppData.instance,
+      builder: (context, _) => ScreenFrame(wide: true, children: [
+            const Heading(
+                'My skills', 'Build a profile that helps others find you.'),
+            skillGroup(context, 'I can teach', 'Share what you already know.',
+                AppData.instance.teach, C.mint),
+            skillGroup(context, 'I want to learn', 'Discover something new.',
+                AppData.instance.learn, C.lavender),
+            const SizedBox(height: 16),
+            PrimaryButton('Done', () => Navigator.pop(context),
+                icon: Icons.check_rounded)
+          ]));
 }

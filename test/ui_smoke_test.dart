@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:learnova/main.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 Future<void> fill(WidgetTester tester, int index, String text) async {
   final field = find.byType(TextFormField).at(index);
@@ -17,6 +18,7 @@ Future<void> tapVisible(WidgetTester tester, Finder finder) async {
 
 void main() {
   setUp(() {
+    SharedPreferences.setMockInitialValues({});
     AuthService.instance.resetForTest(clearStorage: true);
   });
 

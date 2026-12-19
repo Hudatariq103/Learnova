@@ -1,5 +1,21 @@
 part of 'main.dart';
 
+/// [type] matches the category tabs: 1 past paper, 2 notes, 3 lab.
+class Resource {
+  final String title, sub;
+  final int type;
+  final Color color;
+  const Resource(this.title, this.sub, this.type, this.color);
+}
+
+const resources = [
+  Resource('Data Structures', 'Midterm paper / BSIT, Sem 3', 1, C.mint),
+  Resource('Mobile Computing', 'Lecture 06 notes / PDF', 2, C.lavender),
+  Resource('Database Systems', 'SQL lab manual / PDF', 3, C.yellow),
+  Resource(
+      'Computer Networks', 'Final paper / BSIT, Sem 3', 1, Color(0xFFD5E2F6)),
+];
+
 class LibraryScreen extends StatefulWidget {
   const LibraryScreen({super.key});
   @override
@@ -8,8 +24,15 @@ class LibraryScreen extends StatefulWidget {
 
 class _LibraryScreenState extends State<LibraryScreen> {
   int tab = 0, category = 0;
-  Widget resource(String title, String sub, Color color,
-          {bool mine = false, bool saved = false}) =>
+
+  /// Explore shows every resource, Saved only the bookmarked ones.
+  List<Resource> get shown => resources
+      .where((r) =>
+          (category == 0 || r.type == category) &&
+          (tab == 0 || AppData.instance.bookmarks.contains(r.title)))
+      .toList();
+
+  Widget resource(String title, String sub, Color color, {bool mine = false}) =>
       SoftCard(
           padding: const EdgeInsets.all(12),
           onTap: () =>
@@ -58,9 +81,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
                       ])
             else
               IconButton(
-                  onPressed: () => demo(context, 'Bookmark control preview.'),
+                  onPressed: () => AppData.instance.toggleBookmark(title),
                   icon: Icon(
-                      saved
+                      AppData.instance.bookmarks.contains(title)
                           ? Icons.bookmark_rounded
                           : Icons.bookmark_border_rounded,
                       size: 21))
@@ -88,24 +111,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
             : tab == 1
                 ? 'Saved resources'
                 : 'My uploads'),
-        if (tab == 0) ...[
-          if (category == 0 || category == 1)
-            resource('Data Structures', 'Midterm paper / BSIT, Sem 3', C.mint),
-          if (category == 0 || category == 2)
-            resource('Mobile Computing', 'Lecture 06 notes / PDF', C.lavender),
-          if (category == 0 || category == 3)
-            resource('Database Systems', 'SQL lab manual / PDF', C.yellow),
-          if (category == 0 || category == 1)
-            resource('Computer Networks', 'Final paper / BSIT, Sem 3',
-                const Color(0xFFD5E2F6))
-        ],
-        if (tab == 1) ...[
-          if (category == 0 || category == 2)
-            resource('Mobile Computing', 'Lecture 06 notes / PDF', C.lavender,
-                saved: true)
-          else
-            const SoftCard(
-                child: Text('No sample saved resources in this category.'))
+        if (tab < 2) ...[
+          for (final r in shown) resource(r.title, r.sub, r.color),
+          if (shown.isEmpty)
+            const SoftCard(child: Text('No saved resources here yet.'))
         ],
         if (tab == 2) ...[
           if (category == 0 || category == 1)
@@ -191,7 +200,12 @@ class PdfViewerScreen extends StatelessWidget {
                             })
                           ]));
                 } else {
-                  demo(context);
+                  AppData.instance.toggleBookmark(title);
+                  demo(
+                      context,
+                      AppData.instance.bookmarks.contains(title)
+                          ? 'Added to Saved.'
+                          : 'Removed from Saved.');
                 }
               },
               itemBuilder: (_) => const [

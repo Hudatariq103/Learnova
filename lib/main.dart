@@ -5,11 +5,13 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 part 'components.dart';
 part 'validators.dart';
 part 'sha256.dart';
 part 'auth_service.dart';
+part 'app_data.dart';
 part 'auth_screens.dart';
 part 'main_screens.dart';
 part 'library_screens.dart';

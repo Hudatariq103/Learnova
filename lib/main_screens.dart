@@ -61,13 +61,16 @@ class _MainShellState extends State<MainShell> {
                     ]),
               Expanded(
                   key: const ValueKey('page'),
-                  child: IndexedStack(index: index, children: [
-                    HomeScreen(onNavigate: select),
-                    const LibraryScreen(),
-                    const DiscoverSkillsScreen(),
-                    const SessionsScreen(),
-                    const ProfileScreen()
-                  ]))
+                  child: ListenableBuilder(
+                      listenable: AppData.instance,
+                      builder: (_, __) => IndexedStack(index: index, children: [
+                            // Not const: these rebuild when AppData changes.
+                            HomeScreen(onNavigate: select),
+                            LibraryScreen(),
+                            const DiscoverSkillsScreen(),
+                            SessionsScreen(),
+                            const ProfileScreen()
+                          ])))
             ])),
         bottomNavigationBar: sideMenu
             ? null
@@ -170,6 +173,12 @@ class HomeScreen extends StatelessWidget {
                 alignment: Alignment.centerRight,
                 child: RoundIcon(Icons.arrow_forward_rounded, size: 30))
           ]));
+  String nextSession(BuildContext context) {
+    final s = AppData.instance.nextSession;
+    if (s == null) return 'No session yet';
+    return '${s.skill} with ${s.partner} / ${MaterialLocalizations.of(context).formatMediumDate(s.start)}';
+  }
+
   @override
   Widget build(BuildContext context) => PageBody(wide: true, children: [
         Row(children: [
@@ -237,12 +246,8 @@ class HomeScreen extends StatelessWidget {
                   'swap', C.lavender, () => onNavigate(2))),
           const SizedBox(width: 10),
           Expanded(
-              child: photoTile(
-                  'Next session',
-                  'Flutter with Ayesha / Thu, 11 AM',
-                  'session',
-                  C.yellow,
-                  () => onNavigate(3)))
+              child: photoTile('Next session', nextSession(context), 'session',
+                  C.yellow, () => onNavigate(3)))
         ]),
       ]);
 }
