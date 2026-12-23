@@ -1,12 +1,20 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:math';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:google_sign_in/google_sign_in.dart';
+import 'package:http/http.dart' as http;
+import 'package:pdfrx/pdfrx.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+part 'firebase_options.dart';
+part 'meet_service.dart';
 part 'components.dart';
 part 'validators.dart';
 part 'sha256.dart';
@@ -19,8 +27,10 @@ part 'skill_screens.dart';
 part 'session_screens.dart';
 part 'profile_screens.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(options: firebaseOptions);
+  await MeetService.init();
   runApp(const LearnovaApp());
 }
 

@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:learnova/main.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
+import 'package:mock_exceptions/mock_exceptions.dart';
 
 Future<void> fill(WidgetTester tester, int index, String text) async {
   final field = find.byType(TextFormField).at(index);
@@ -18,8 +21,10 @@ Future<void> tapVisible(WidgetTester tester, Finder finder) async {
 
 void main() {
   setUp(() {
-    SharedPreferences.setMockInitialValues({});
-    AuthService.instance.resetForTest(clearStorage: true);
+    testAuth = MockFirebaseAuth();
+    testDb = FakeFirebaseFirestore();
+    AuthService.instance.resetForTest();
+    AppData.instance.clear();
   });
 
   testWidgets('Sign up, use tabs, sign out, then sign in again', (tester) async {
@@ -60,7 +65,10 @@ void main() {
     expect(find.text('Learn together.\nGrow together.'), findsOneWidget);
     expect(AuthService.instance.isSignedIn, isFalse);
 
-    // Wrong password is refused
+    // Wrong password is refused (the fake is told to refuse this one)
+    whenCalling(Invocation.method(#signInWithEmailAndPassword, null, {#password: 'Wrong#2026'}))
+        .on(testAuth!)
+        .thenThrow(FirebaseAuthException(code: 'invalid-credential'));
     await tapVisible(tester, find.text('Already have an account? Sign in'));
     await fill(tester, 0, 'afiaa@uni.edu.pk');
     await fill(tester, 1, 'Wrong#2026');
@@ -76,7 +84,7 @@ void main() {
   testWidgets('Secondary UI pages render', (tester) async {
     final pages = <Widget>[
       const LoginScreen(), const SignUpScreen(), const UploadResourceScreen(),
-      const PdfViewerScreen(), const StudentDetailsScreen(), const ManageSkillsScreen(),
+      PdfViewerScreen(samples.first), const StudentDetailsScreen(), const ManageSkillsScreen(),
       const BookSessionScreen(), const AchievementsScreen(),
     ];
     for (final page in pages) {

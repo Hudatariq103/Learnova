@@ -263,10 +263,10 @@ class _LoginScreenState extends State<LoginScreen> {
             color: C.mint,
             child: InfoLine(Icons.shield_outlined,
                 'Use your verified university email to access the community.')),
-        Text(
-            'After ${AuthService.maxFailedAttempts} wrong passwords the account is locked for ${AuthService.lockDuration.inMinutes} minutes.',
+        const Text(
+            'After too many wrong passwords, sign in is paused for a while.',
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 11, color: C.muted)),
+            style: TextStyle(fontSize: 11, color: C.muted)),
       ]);
 }
 
@@ -316,7 +316,7 @@ class _ResetPasswordPanelState extends State<ResetPasswordPanel> {
         PrimaryButton('Send reset link', _send, loading: _loading),
         const SizedBox(height: 8),
         const Text(
-            'Emails will be sent once a server (e.g. Firebase) is connected.',
+            'Check your inbox and spam folder for the link.',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 11, color: C.muted)),
       ]));

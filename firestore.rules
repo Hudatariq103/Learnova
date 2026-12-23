@@ -1,0 +1,51 @@
+rules_version = '2';
+
+// Security rules for Learnova. Paste them in the Firebase console:
+// Firestore Database > Rules > Publish.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+    function me() {
+      return request.auth.uid;
+    }
+    function isModerator() {
+      return get(/databases/$(database)/documents/users/$(me())).data.role == 'moderator';
+    }
+    function ownerOf(id) {
+      return get(/databases/$(database)/documents/resources/$(id)).data.owner;
+    }
+
+    // Profile, skills, sessions and bookmarks. Nobody can make themselves a
+    // moderator: the role is set in the console only.
+    match /users/{uid} {
+      allow read: if signedIn();
+      allow create: if me() == uid && request.resource.data.role == 'student';
+      allow update: if me() == uid && request.resource.data.role == resource.data.role;
+    }
+
+    // Library uploads: only the owner edits; the owner or a moderator deletes.
+    match /resources/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.owner == me();
+      allow update: if signedIn() && resource.data.owner == me()
+                    && request.resource.data.owner == me();
+      allow delete: if signedIn() && (resource.data.owner == me() || isModerator());
+    }
+
+    // The PDF of an upload, saved together with its resource.
+    match /files/{id} {
+      allow read: if signedIn();
+      allow create, update: if signedIn()
+          && getAfter(/databases/$(database)/documents/resources/$(id)).data.owner == me();
+      allow delete: if signedIn() && (ownerOf(id) == me() || isModerator());
+    }
+
+    // Helpful marks and reports.
+    match /feedback/{id} {
+      allow read, create, update: if signedIn();
+      allow delete: if signedIn() && (ownerOf(id) == me() || isModerator());
+    }
+  }
+}

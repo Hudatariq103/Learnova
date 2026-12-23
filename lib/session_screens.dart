@@ -62,6 +62,13 @@ class _SessionsScreenState extends State<SessionsScreen> {
         const SizedBox(height: 14),
         ...info(s),
         const SizedBox(height: 8),
+        if (s.online && s.place.startsWith('https://') && tab < 2)
+          Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: SizedBox(
+                  width: double.infinity,
+                  child: SmallButton(
+                      'Join meeting', () => launchUrl(Uri.parse(s.place))))),
         if (tab == 0) ...[
           Row(children: [
             Expanded(child: SmallButton('Accept', () => setStatus(s, 1))),
@@ -150,27 +157,58 @@ class _BookSessionScreenState extends State<BookSessionScreen> {
   late final old = widget.session;
   late String partner = old?.partner ?? peers.first.name;
   late String skill = old?.skill ?? 'Flutter basics';
-  late String place = old?.place ?? '';
+  late final place = TextEditingController(text: old?.place);
   late bool online = old?.online ?? false;
+  bool makingMeet = false;
   late int minutes = old?.minutes ?? 60;
   late DateTime? date = old?.start;
   late TimeOfDay time = old == null
       ? const TimeOfDay(hour: 11, minute: 0)
       : TimeOfDay.fromDateTime(old!.start);
 
-  void submit() {
+  /// The chosen start time, or null (with a message) if it is not valid.
+  DateTime? start() {
     final d = date;
-    if (d == null) return demo(context, 'Please choose a date.');
-    final start = DateTime(d.year, d.month, d.day, time.hour, time.minute);
-    if (start.isBefore(DateTime.now()))
-      return demo(context, 'Please choose a time in the future.');
-    if (place.trim().isEmpty)
+    if (d == null) {
+      demo(context, 'Please choose a date.');
+      return null;
+    }
+    final s = DateTime(d.year, d.month, d.day, time.hour, time.minute);
+    if (s.isBefore(DateTime.now())) {
+      demo(context, 'Please choose a time in the future.');
+      return null;
+    }
+    return s;
+  }
+
+  /// Asks Google Calendar for a new event with a Meet link.
+  Future<void> createMeet() async {
+    final s = start();
+    if (s == null || makingMeet) return;
+    setState(() => makingMeet = true);
+    try {
+      place.text =
+          await MeetService.createMeeting('$skill with $partner', s, minutes);
+      if (mounted)
+        demo(context, 'Meet link created and added to your calendar.');
+    } on MeetException catch (e) {
+      if (mounted) demo(context, e.message);
+    }
+    if (mounted) setState(() => makingMeet = false);
+  }
+
+  void submit() {
+    final s = start();
+    if (s == null) return;
+    final p = place.text.trim();
+    if (p.isEmpty)
       return demo(
           context, 'Please enter the meeting ${online ? 'link' : 'location'}.');
+    if (online && !p.startsWith('https://'))
+      return demo(context, 'The meeting link must start with https://');
     AppData.instance.sessions
       ..remove(old)
-      ..add(Session(partner, skill, place.trim(), online, start, minutes,
-          old?.status ?? 0));
+      ..add(Session(partner, skill, p, online, s, minutes, old?.status ?? 0));
     AppData.instance.save();
     Navigator.pop(context);
     demo(context,
@@ -250,12 +288,16 @@ class _BookSessionScreenState extends State<BookSessionScreen> {
             const ['In person', 'Online'],
             online ? 1 : 0,
             (i) => setState(() {
-                  if (online != (i == 1)) place = '';
+                  if (online != (i == 1)) place.clear();
                   online = i == 1;
                 })),
         LabelField(online ? 'Meeting link' : 'Meeting location',
-            online ? 'https://meeting-link.example' : 'University Library',
-            key: ValueKey(online), initial: place, onChanged: (v) => place = v),
+            online ? 'https://meet.google.com/...' : 'University Library',
+            controller: place),
+        if (online)
+          SmallButton(
+              makingMeet ? 'Creating link...' : 'Create Google Meet link',
+              createMeet),
         const SizedBox(height: 8),
         PrimaryButton(old != null ? 'Save changes' : 'Send request', submit)
       ]);

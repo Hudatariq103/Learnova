@@ -4,11 +4,16 @@ part of 'main.dart';
 // AUTHENTICATION  = "Who are you?"   -> sign up, sign in, session, sign out
 // AUTHORIZATION   = "What may you do?" -> roles + permissions + guarded routes
 //
-// This version saves accounts on this device only (shared_preferences, no
-// server needed). Passwords are never stored: only a salted
-// PBKDF2-SHA256 hash is saved. When Firebase is added later, only the inside
-// of AuthService has to change; the screens call the same methods.
+// Firebase Authentication checks the email and password and keeps the user
+// signed in. The profile (name, reg no, program, role) is the Firestore
+// document users/<uid>. The screens only call the methods of AuthService.
 // ---------------------------------------------------------------------------
+
+/// Firebase services. Tests put fakes in [testAuth] and [testDb].
+FirebaseAuth? testAuth;
+FirebaseFirestore? testDb;
+FirebaseAuth get fireAuth => testAuth ?? FirebaseAuth.instance;
+FirebaseFirestore get db => testDb ?? FirebaseFirestore.instance;
 
 enum UserRole { student, moderator }
 
@@ -22,7 +27,8 @@ enum Permission {
   reviewReports,
 }
 
-/// Which role is allowed to do what.
+/// Which role is allowed to do what. A moderator is made by changing the
+/// "role" field of a user to "moderator" in the Firebase console.
 const Map<UserRole, Set<Permission>> rolePermissions = {
   UserRole.student: {
     Permission.useApp,
@@ -86,7 +92,6 @@ class AppUser {
       );
 
   Map<String, dynamic> toJson() => {
-        'id': id,
         'fullName': fullName,
         'email': email,
         'regNo': regNo,
@@ -95,8 +100,8 @@ class AppUser {
         'createdAt': createdAt.toIso8601String(),
       };
 
-  factory AppUser.fromJson(Map<String, dynamic> j) => AppUser(
-        id: j['id'] as String,
+  factory AppUser.fromJson(String id, Map<String, dynamic> j) => AppUser(
+        id: id,
         fullName: j['fullName'] as String,
         email: j['email'] as String,
         regNo: j['regNo'] as String,
@@ -106,62 +111,6 @@ class AppUser {
         createdAt: DateTime.tryParse(j['createdAt'] as String? ?? '') ??
             DateTime.now(),
       );
-}
-
-/// What is saved for each account. The plain password is never kept.
-class _StoredAccount {
-  AppUser user;
-  final String salt;
-  final String passwordHash;
-  int failedAttempts;
-  DateTime? lockedUntil;
-
-  _StoredAccount(
-      {required this.user,
-      required this.salt,
-      required this.passwordHash,
-      this.failedAttempts = 0,
-      this.lockedUntil});
-
-  Map<String, dynamic> toJson() => {
-        'user': user.toJson(),
-        'salt': salt,
-        'hash': passwordHash,
-        'failed': failedAttempts,
-        'lockedUntil': lockedUntil?.toIso8601String(),
-      };
-
-  factory _StoredAccount.fromJson(Map<String, dynamic> j) => _StoredAccount(
-        user: AppUser.fromJson(Map<String, dynamic>.from(j['user'] as Map)),
-        salt: j['salt'] as String,
-        passwordHash: j['hash'] as String,
-        failedAttempts: (j['failed'] as num?)?.toInt() ?? 0,
-        lockedUntil: j['lockedUntil'] == null
-            ? null
-            : DateTime.tryParse(j['lockedUntil'] as String),
-      );
-}
-
-class _Session {
-  final String userId;
-  final String token;
-  final DateTime expiresAt;
-  const _Session(this.userId, this.token, this.expiresAt);
-
-  bool get isExpired => !DateTime.now().isBefore(expiresAt);
-
-  Map<String, dynamic> toJson() => {
-        'userId': userId,
-        'token': token,
-        'expiresAt': expiresAt.toIso8601String()
-      };
-
-  static _Session? fromJson(Map<String, dynamic> j) {
-    final expires = DateTime.tryParse(j['expiresAt'] as String? ?? '');
-    if (expires == null || j['userId'] == null || j['token'] == null)
-      return null;
-    return _Session(j['userId'] as String, j['token'] as String, expires);
-  }
 }
 
 /// Error with a message that is safe to show on screen.
@@ -178,34 +127,9 @@ class AuthService extends ChangeNotifier {
   AuthService._();
   static final AuthService instance = AuthService._();
 
-  // Business rules -----------------------------------------------------------
-  static const int maxFailedAttempts = 5;
-  static const Duration lockDuration = Duration(minutes: 5);
-  static const Duration sessionLength = Duration(days: 7);
-  static const int _hashIterations = 2000;
-
-  static const String _accountsKey = 'learnova.accounts.v1';
-  static const String _sessionKey = 'learnova.session.v1';
-
-  final Map<String, _StoredAccount> _accounts = {}; // key = lower-case email
-  final Random _random = Random.secure();
-  SharedPreferences? _prefs;
-  Future<void>? _loading;
-  _Session? _session;
   AppUser? _user;
 
-  // Session state ------------------------------------------------------------
-
-  /// True only while a session exists and has not expired.
-  bool get isSignedIn {
-    final s = _session;
-    if (s == null || _user == null) return false;
-    if (s.isExpired) {
-      _expireSession();
-      return false;
-    }
-    return true;
-  }
+  bool get isSignedIn => _user != null && fireAuth.currentUser != null;
 
   AppUser? get currentUser => isSignedIn ? _user : null;
 
@@ -216,14 +140,20 @@ class AuthService extends ChangeNotifier {
     return rolePermissions[user.role]?.contains(p) ?? false;
   }
 
-  /// Called by the splash screen: loads saved accounts and an earlier
-  /// session, so a signed-in user goes straight to the dashboard.
+  /// Called by the splash screen: if Firebase still has a signed-in user,
+  /// load the profile so they go straight to the dashboard.
   Future<AppUser?> restoreSession() async {
-    await _ensureLoaded();
+    final u =
+        fireAuth.currentUser ?? await fireAuth.authStateChanges().first;
+    if (u != null && _user == null) {
+      try {
+        await _open(u.uid);
+      } catch (_) {
+        await fireAuth.signOut(); // offline or no profile: sign in again
+      }
+    }
     return currentUser;
   }
-
-  // Sign up ------------------------------------------------------------------
 
   Future<AppUser> signUp({
     required String fullName,
@@ -232,7 +162,6 @@ class AuthService extends ChangeNotifier {
     required String program,
     required String password,
   }) async {
-    await _ensureLoaded();
     final name = fullName.trim().replaceAll(RegExp(r'\s+'), ' ');
     final mail = email.trim().toLowerCase();
     final reg = regNo.trim();
@@ -244,112 +173,84 @@ class AuthService extends ChangeNotifier {
     _check(Validators.program(program), 'program');
     _check(Validators.newPassword(password, email: mail), 'password');
 
-    if (_accounts.containsKey(mail)) {
-      throw const AuthException(
-          'An account with this email already exists. Please sign in.',
-          field: 'email');
-    }
-    if (_accounts.values.any((a) => a.user.regNo == reg)) {
-      throw const AuthException(
-          'This registration number is already registered.',
-          field: 'regNo');
-    }
-
-    final salt = _randomString(16);
-    final user = AppUser(
-      id: _randomString(12),
-      fullName: name,
-      email: mail,
-      regNo: reg,
-      program: program,
-      createdAt: DateTime.now(),
-    );
-    _accounts[mail] = _StoredAccount(
-        user: user, salt: salt, passwordHash: _hashPassword(password, salt));
-    await _saveAccounts();
-    await _startSession(user);
-    return user;
+    return _guard(() async {
+      final account = (await fireAuth.createUserWithEmailAndPassword(
+              email: mail, password: password))
+          .user!;
+      final user = AppUser(
+          id: account.uid,
+          fullName: name,
+          email: mail,
+          regNo: reg,
+          program: program,
+          createdAt: DateTime.now());
+      try {
+        final taken = await db
+            .collection('users')
+            .where('regNo', isEqualTo: reg)
+            .limit(1)
+            .get();
+        if (taken.docs.isNotEmpty) {
+          throw const AuthException(
+              'This registration number is already registered.',
+              field: 'regNo');
+        }
+        await db.doc('users/${user.id}').set(user.toJson());
+      } catch (_) {
+        await account.delete(); // no half-made accounts
+        rethrow;
+      }
+      return _open(user.id, user);
+    });
   }
-
-  // Sign in ------------------------------------------------------------------
 
   Future<AppUser> signIn(
       {required String email, required String password}) async {
-    await _ensureLoaded();
     final mail = email.trim().toLowerCase();
     _check(Validators.email(mail), 'email');
     _check(Validators.loginPassword(password), 'password');
-
-    const wrong = AuthException('Incorrect email or password.');
-    final account = _accounts[mail];
-    if (account == null) {
-      // Do the same amount of work as a real check, so the response time
-      // does not reveal whether the email is registered.
-      _hashPassword(password, 'AAAAAAAAAAAAAAAAAAAAAA==');
-      throw wrong;
-    }
-
-    final now = DateTime.now();
-    final locked = account.lockedUntil;
-    if (locked != null && now.isBefore(locked)) {
-      throw AuthException(_lockMessage(locked.difference(now)));
-    }
-
-    if (!_safeEquals(
-        _hashPassword(password, account.salt), account.passwordHash)) {
-      account.failedAttempts++;
-      if (account.failedAttempts >= maxFailedAttempts) {
-        account.failedAttempts = 0;
-        account.lockedUntil = now.add(lockDuration);
-        await _saveAccounts();
-        throw AuthException(_lockMessage(lockDuration));
-      }
-      await _saveAccounts();
-      throw wrong;
-    }
-
-    account
-      ..failedAttempts = 0
-      ..lockedUntil = null;
-    await _saveAccounts();
-    await _startSession(account.user);
-    return account.user;
+    return _guard(() async {
+      final account = await fireAuth.signInWithEmailAndPassword(
+          email: mail, password: password);
+      return _open(account.user!.uid);
+    });
   }
-
-  // Sign out -----------------------------------------------------------------
 
   Future<void> signOut() async {
-    await _ensureLoaded();
-    _session = null;
+    AppData.instance.clear();
+    await fireAuth.signOut();
     _user = null;
-    await _prefs?.remove(_sessionKey);
     notifyListeners();
   }
-
-  // Profile ------------------------------------------------------------------
 
   Future<void> updateProfile(
       {required String fullName, required String program}) async {
     final user = currentUser;
-    if (user == null)
+    if (user == null) {
       throw const AuthException(
           'Your session has ended. Please sign in again.');
+    }
     final name = fullName.trim().replaceAll(RegExp(r'\s+'), ' ');
     _check(Validators.fullName(name), 'name');
     _check(Validators.program(program), 'program');
-    final updated = user.copyWith(fullName: name, program: program);
-    _accounts[user.email]?.user = updated;
-    _user = updated;
-    await _saveAccounts();
+    await _guard(() => db
+        .doc('users/${user.id}')
+        .update({'fullName': name, 'program': program}));
+    _user = user.copyWith(fullName: name, program: program);
     notifyListeners();
   }
 
-  /// No email server yet, so nothing is sent. The reply is the same whether
-  /// or not the account exists, so it cannot be used to find accounts.
+  /// Firebase emails a reset link. The reply is the same whether or not the
+  /// account exists, so it cannot be used to find accounts.
   Future<String> requestPasswordReset(String email) async {
-    await _ensureLoaded();
-    _check(Validators.email(email), 'email');
-    return 'If an account exists for this email, a reset link will be sent.';
+    final mail = email.trim().toLowerCase();
+    _check(Validators.email(mail), 'email');
+    try {
+      await fireAuth.sendPasswordResetEmail(email: mail);
+    } on FirebaseAuthException catch (e) {
+      if (e.code != 'user-not-found') throw AuthException(_message(e.code));
+    }
+    return 'If an account exists for this email, a reset link has been sent.';
   }
 
   // Internals ----------------------------------------------------------------
@@ -358,105 +259,53 @@ class AuthService extends ChangeNotifier {
     if (error != null) throw AuthException(error, field: field);
   }
 
-  String _lockMessage(Duration left) {
-    final minutes = (left.inSeconds / 60).ceil();
-    return 'Too many failed attempts. Try again in $minutes minute${minutes == 1 ? '' : 's'}.';
-  }
-
-  Future<void> _ensureLoaded() => _loading ??= _load();
-
-  Future<void> _load() async {
-    _prefs = await SharedPreferences.getInstance();
-    final rawAccounts = _prefs!.getString(_accountsKey);
-    if (rawAccounts != null) {
-      try {
-        for (final item in jsonDecode(rawAccounts) as List) {
-          final a =
-              _StoredAccount.fromJson(Map<String, dynamic>.from(item as Map));
-          _accounts[a.user.email] = a;
-        }
-      } catch (_) {
-        _accounts.clear(); // corrupted data: start fresh rather than crash
-      }
+  /// Loads the profile (unless [user] is given) and the user's data.
+  Future<AppUser> _open(String uid, [AppUser? user]) async {
+    final doc = await db.doc('users/$uid').get();
+    if (user == null && doc.data()?['fullName'] == null) {
+      await fireAuth.signOut();
+      throw const AuthException('Your profile was not found.');
     }
-    final rawSession = _prefs!.getString(_sessionKey);
-    if (rawSession != null) {
-      try {
-        final s = _Session.fromJson(
-            Map<String, dynamic>.from(jsonDecode(rawSession) as Map));
-        _StoredAccount? owner;
-        for (final a in _accounts.values) {
-          if (s != null && a.user.id == s.userId) owner = a;
-        }
-        if (s != null && owner != null && !s.isExpired) {
-          _session = s;
-          _user = owner.user;
-          AppData.instance.load(_prefs!, s.userId);
-        } else {
-          await _prefs!.remove(_sessionKey);
-        }
-      } catch (_) {
-        await _prefs!.remove(_sessionKey);
-      }
-    }
-  }
-
-  Future<void> _saveAccounts() async {
-    await _prefs?.setString(_accountsKey,
-        jsonEncode(_accounts.values.map((a) => a.toJson()).toList()));
-  }
-
-  Future<void> _startSession(AppUser user) async {
+    user ??= AppUser.fromJson(uid, doc.data()!);
+    AppData.instance.load(uid, doc.data() ?? {});
     _user = user;
-    _session =
-        _Session(user.id, _randomString(32), DateTime.now().add(sessionLength));
-    await _prefs?.setString(_sessionKey, jsonEncode(_session!.toJson()));
-    AppData.instance.load(_prefs!, user.id);
     notifyListeners();
+    return user;
   }
 
-  void _expireSession() {
-    _session = null;
-    _user = null;
-    _prefs?.remove(_sessionKey);
-    // Tell listeners after the current frame, not in the middle of a build.
-    Future.microtask(notifyListeners);
-  }
-
-  String _randomString(int bytes) =>
-      base64UrlEncode(List<int>.generate(bytes, (_) => _random.nextInt(256)));
-
-  /// PBKDF2 with HMAC-SHA256 (one 32-byte block). A salt makes the same
-  /// password give a different hash for every user; many rounds make
-  /// guessing slow.
-  static String _hashPassword(String password, String salt) => base64Encode(
-      pbkdf2Sha256(utf8.encode(password), utf8.encode(salt), _hashIterations));
-
-  /// Compares every character, so timing does not show where they differ.
-  static bool _safeEquals(String a, String b) {
-    if (a.length != b.length) return false;
-    var diff = 0;
-    for (var i = 0; i < a.length; i++) {
-      diff |= a.codeUnitAt(i) ^ b.codeUnitAt(i);
+  /// Runs [f] and turns Firebase errors into messages for the screen.
+  Future<T> _guard<T>(Future<T> Function() f) async {
+    try {
+      return await f();
+    } on FirebaseAuthException catch (e) {
+      throw AuthException(_message(e.code),
+          field: e.code == 'email-already-in-use' ? 'email' : null);
+    } on FirebaseException {
+      throw const AuthException(
+          'Could not reach the server. Please check your internet connection.');
     }
-    return diff == 0;
   }
 
-  /// Only for tests: the saved accounts text.
-  @visibleForTesting
-  String debugStoredAccounts() => _prefs?.getString(_accountsKey) ?? '';
+  static String _message(String code) => switch (code) {
+        'email-already-in-use' =>
+          'An account with this email already exists. Please sign in.',
+        'invalid-credential' ||
+        'wrong-password' ||
+        'user-not-found' ||
+        'invalid-email' =>
+          'Incorrect email or password.',
+        'too-many-requests' =>
+          'Too many failed attempts. Please try again later.',
+        'network-request-failed' => 'No internet connection. Please try again.',
+        'weak-password' => 'Please choose a stronger password.',
+        'operation-not-allowed' =>
+          'Email sign in is not turned on in Firebase yet.',
+        _ => 'Something went wrong. Please try again.',
+      };
 
-  /// Only for tests: forget what is loaded, like restarting the app.
-  /// With [clearStorage] the saved accounts are deleted too.
+  /// Only for tests: forget the signed-in user, like restarting the app.
   @visibleForTesting
-  void resetForTest({bool clearStorage = false}) {
-    if (clearStorage) _prefs?.clear();
-    _accounts.clear();
-    _session = null;
-    _user = null;
-    _prefs = null;
-    _loading = null;
-  }
+  void resetForTest() => _user = null;
 }
 
 /// Wrap a screen with this to protect it. If nobody is signed in, or the
