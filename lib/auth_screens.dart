@@ -48,16 +48,16 @@ class _SplashScreenState extends State<SplashScreen> {
             child: Container(
                 width: 270,
                 height: 270,
-                decoration: const BoxDecoration(
-                    color: C.mint, shape: BoxShape.circle))),
+                decoration: BoxDecoration(
+                    color: C.mint.tone(context), shape: BoxShape.circle))),
         Positioned(
             bottom: -125,
             right: -75,
             child: Container(
                 width: 290,
                 height: 290,
-                decoration: const BoxDecoration(
-                    color: C.lavender, shape: BoxShape.circle))),
+                decoration: BoxDecoration(
+                    color: C.lavender.tone(context), shape: BoxShape.circle))),
         Positioned(
             bottom: -95,
             left: -65,
@@ -65,7 +65,7 @@ class _SplashScreenState extends State<SplashScreen> {
                 width: 180,
                 height: 180,
                 decoration: BoxDecoration(
-                    color: C.lavender.withAlpha(90), shape: BoxShape.circle))),
+                    color: C.lavender.tone(context).withAlpha(90), shape: BoxShape.circle))),
         Center(
             child: SingleChildScrollView(
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -76,15 +76,15 @@ class _SplashScreenState extends State<SplashScreen> {
                   fontSize: 48,
                   fontWeight: FontWeight.w900,
                   letterSpacing: -2)),
-          const Text('Learn. Share. Grow.',
-              style: TextStyle(color: C.muted, fontSize: 16)),
+          Text('Learn. Share. Grow.',
+              style: TextStyle(color: C.muted.tone(context), fontSize: 16)),
           const SizedBox(height: 70),
           SizedBox(
               width: 60,
               child: LinearProgressIndicator(
                   minHeight: 4,
-                  color: C.purple,
-                  backgroundColor: C.lavender,
+                  color: C.purple.tone(context),
+                  backgroundColor: C.lavender.tone(context),
                   borderRadius: BorderRadius.circular(10))),
           const SizedBox(height: 12),
           TextButton(onPressed: next, child: const Text('Continue'))
@@ -102,11 +102,11 @@ class WelcomeScreen extends StatelessWidget {
         Stack(children: [
           const StudyPhoto('welcome', height: 350),
           Positioned(
-              top: 14, left: 14, child: Tag('Learnova', color: Colors.white)),
+              top: 14, left: 14, child: Tag('Learnova', color: C.panel.tone(context))),
           Positioned(
               bottom: 14,
               left: 14,
-              child: Tag('Your campus library', color: C.lavender))
+              child: Tag('Your campus library', color: C.lavender.tone(context)))
         ]),
         const SizedBox(height: 28),
         const Text('Learn together.\nGrow together.',
@@ -117,10 +117,10 @@ class WelcomeScreen extends StatelessWidget {
                 height: 1.06,
                 letterSpacing: -1.4)),
         const SizedBox(height: 14),
-        const Text(
+        Text(
             'Your campus library and a community of peers, all in one place.',
             textAlign: TextAlign.center,
-            style: TextStyle(color: C.muted, fontSize: 15, height: 1.5)),
+            style: TextStyle(color: C.muted.tone(context), fontSize: 15, height: 1.5)),
         const SizedBox(height: 34),
         PrimaryButton('Get started', () => push(context, const SignUpScreen())),
         TextButton(
@@ -140,14 +140,14 @@ class _Books extends StatelessWidget {
           BoxDecoration(color: color, borderRadius: BorderRadius.circular(9)),
       child: Container(
           decoration: BoxDecoration(
-              color: Colors.white, borderRadius: BorderRadius.circular(4)),
+              color: C.panel, borderRadius: BorderRadius.circular(4)),
           child: Center(
               child: Container(height: 2, width: w - 30, color: C.line))));
   @override
   Widget build(BuildContext context) => Column(children: [
-        book(155, const Color(0xFF75A7DE)),
+        book(155, C.green),
         book(138, C.accent),
-        book(168, const Color(0xFF75A7DE))
+        book(168, C.green)
       ]);
 }
 
@@ -208,8 +208,8 @@ class _LoginScreenState extends State<LoginScreen> {
           SizedBox(width: 12),
           StudyPhoto('login', height: 112, width: 112)
         ]),
-        const Text('Sign in to continue your learning journey.',
-            style: TextStyle(color: C.muted, fontSize: 13)),
+        Text('Sign in to continue your learning journey.',
+            style: TextStyle(color: C.muted.tone(context), fontSize: 13)),
         const SizedBox(height: 14),
         Form(
             key: _form,
@@ -259,14 +259,14 @@ class _LoginScreenState extends State<LoginScreen> {
                         builder: (_) => const SignUpScreen())),
             child: const Text('New to Learnova? Create account')),
         const SizedBox(height: 24),
-        const SoftCard(
-            color: C.mint,
+        SoftCard(
+            color: C.mint.tone(context),
             child: InfoLine(Icons.shield_outlined,
                 'Use your verified university email to access the community.')),
-        const Text(
+        Text(
             'After too many wrong passwords, sign in is paused for a while.',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 11, color: C.muted)),
+            style: TextStyle(fontSize: 11, color: C.muted.tone(context))),
       ]);
 }
 
@@ -315,10 +315,10 @@ class _ResetPasswordPanelState extends State<ResetPasswordPanel> {
             onSubmitted: (_) => _send()),
         PrimaryButton('Send reset link', _send, loading: _loading),
         const SizedBox(height: 8),
-        const Text(
+        Text(
             'Check your inbox and spam folder for the link.',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 11, color: C.muted)),
+            style: TextStyle(fontSize: 11, color: C.muted.tone(context))),
       ]));
 }
 
@@ -470,10 +470,10 @@ class _SignUpScreenState extends State<SignUpScreen> {
         ErrorBanner(_error),
         PrimaryButton('Create account', _create, loading: _loading),
         const SizedBox(height: 10),
-        const Text(
+        Text(
             'Email verification will be added when Firebase is connected.',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 12, color: C.muted)),
+            style: TextStyle(fontSize: 12, color: C.muted.tone(context))),
         TextButton(
             onPressed: _loading
                 ? null
@@ -504,7 +504,7 @@ class PasswordRules extends StatelessWidget {
             Container(
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                 decoration: BoxDecoration(
-                    color: r.value ? C.mint : Colors.white,
+                    color: r.value ? C.mint.tone(context) : C.panel.tone(context),
                     borderRadius: BorderRadius.circular(30)),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
                   Icon(
@@ -512,7 +512,7 @@ class PasswordRules extends StatelessWidget {
                           ? Icons.check_circle_rounded
                           : Icons.circle_outlined,
                       size: 14,
-                      color: r.value ? const Color(0xFF2E7D5B) : C.muted),
+                      color: r.value ? C.green.tone(context) : C.muted.tone(context)),
                   const SizedBox(width: 4),
                   Text(r.key,
                       style: const TextStyle(

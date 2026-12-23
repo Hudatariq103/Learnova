@@ -16,7 +16,7 @@ class Validators {
 
   static final _emailPattern = RegExp(
       r'^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$');
-  static final _namePattern = RegExp(r"^[A-Za-z]+(?:[.'-]? ?[A-Za-z]+)*\.?$");
+  static final _namePattern = RegExp(r"^[A-Za-z]+(?:(?:[.'-] ?| )[A-Za-z]+)*\.?$");
   static final _digitsOnly = RegExp(r'^[0-9]+$');
 
   static String? fullName(String? value) {

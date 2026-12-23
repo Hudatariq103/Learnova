@@ -51,12 +51,12 @@ class _MainShellState extends State<MainShell> {
                     selectedIndex: index,
                     onDestinationSelected: select,
                     labelType: NavigationRailLabelType.all,
-                    backgroundColor: Colors.white,
-                    indicatorColor: C.lavender,
+                    backgroundColor: C.panel.tone(context),
+                    indicatorColor: C.mint.tone(context),
                     destinations: [
                       for (var i = 0; i < labels.length; i++)
                         NavigationRailDestination(
-                            icon: Icon(icons[i], color: C.ink),
+                            icon: Icon(icons[i], color: C.ink.tone(context)),
                             label: Text(labels[i]))
                     ]),
               Expanded(
@@ -69,7 +69,7 @@ class _MainShellState extends State<MainShell> {
                             LibraryScreen(),
                             const DiscoverSkillsScreen(),
                             SessionsScreen(),
-                            const ProfileScreen()
+                            ProfileScreen()
                           ])))
             ])),
         bottomNavigationBar: sideMenu
@@ -85,7 +85,7 @@ class _MainShellState extends State<MainShell> {
                             padding: const EdgeInsets.symmetric(
                                 vertical: 7, horizontal: 4),
                             decoration: BoxDecoration(
-                                color: Colors.white,
+                                color: C.panel.tone(context),
                                 borderRadius: BorderRadius.circular(28)),
                             child: Row(
                                 children: List.generate(5, (i) {
@@ -104,7 +104,7 @@ class _MainShellState extends State<MainShell> {
                                                     height: 30,
                                                     decoration: BoxDecoration(
                                                         color: index == i
-                                                            ? C.lavender
+                                                            ? C.green
                                                             : Colors
                                                                 .transparent,
                                                         borderRadius:
@@ -112,7 +112,7 @@ class _MainShellState extends State<MainShell> {
                                                                 .circular(20)),
                                                     child: Icon(icons[i],
                                                         size: 21,
-                                                        color: C.ink)),
+                                                        color: index == i ? C.bg : C.ink.tone(context))),
                                                 const SizedBox(height: 3),
                                                 Text(labels[i],
                                                     style: TextStyle(
@@ -120,15 +120,26 @@ class _MainShellState extends State<MainShell> {
                                                         fontWeight: index == i
                                                             ? FontWeight.w800
                                                             : FontWeight.w500,
-                                                        color: C.ink))
+                                                        color: C.ink.tone(context)))
                                               ]))));
                             })))))));
   }
 }
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   final ValueChanged<int> onNavigate;
   const HomeScreen({super.key, required this.onNavigate});
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  AppData get d => AppData.instance;
+  String query = '';
+  ResourceFilter filter = const ResourceFilter();
+  bool get searching => query.trim().isNotEmpty || filter.active;
+  List<Resource> get matches => d.resources.where((r) => filter.matches(r, query)).toList();
+  List<Peer> get matchingPeers => filter.type == 0 ? d.peers.where((p) => p.matches(query) && filter.matchesProgram(p.program)).toList() : [];
   Widget tile(String title, String sub, IconData icon, Color color,
           VoidCallback onTap) =>
       SoftCard(
@@ -148,7 +159,7 @@ class HomeScreen extends StatelessWidget {
                           letterSpacing: -.4)),
                   const SizedBox(height: 5),
                   Text(sub,
-                      style: const TextStyle(color: C.muted, fontSize: 12))
+                      style: TextStyle(color: C.muted.tone(context), fontSize: 12))
                 ])),
             const SizedBox(width: 8),
             const RoundIcon(Icons.arrow_forward_rounded, size: 34)
@@ -156,26 +167,26 @@ class HomeScreen extends StatelessWidget {
   Widget photoTile(String title, String sub, String photo, Color color,
           VoidCallback tap) =>
       SoftCard(
-          color: color,
+          color: photo == 'swap' ? C.gold : const Color(0xFFB6C9D3),
           onTap: tap,
           padding: const EdgeInsets.all(10),
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            StudyPhoto(photo, height: 105),
+            Center(child: SubjectArt(title, size: 100, clear: true)),
             const SizedBox(height: 9),
             Text(title,
                 style:
-                    const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                    const TextStyle(color: C.bg, fontSize: 17, fontWeight: FontWeight.w800)),
             const SizedBox(height: 5),
-            Text(sub, style: const TextStyle(fontSize: 11, color: C.muted)),
+            Text(sub, style: const TextStyle(fontSize: 11, color: C.bg)),
             const SizedBox(height: 10),
             const Align(
                 alignment: Alignment.centerRight,
                 child: RoundIcon(Icons.arrow_forward_rounded, size: 30))
           ]));
   String nextSession(BuildContext context) {
-    final s = AppData.instance.nextSession;
-    if (s == null) return 'No session yet';
+    final s = d.sessionsWith(1).where((s) => s.shared && s.start.isAfter(DateTime.now())).firstOrNull;
+    if (s == null) return 'No confirmed session yet';
     return '${s.skill} with ${s.partner} / ${MaterialLocalizations.of(context).formatMediumDate(s.start)}';
   }
 
@@ -188,7 +199,7 @@ class HomeScreen extends StatelessWidget {
                 final u = AuthService.instance.currentUser;
                 return Expanded(
                     child: Row(children: [
-                  Avatar(u?.initials ?? '?', size: 45),
+                  CircleAvatar(radius: 23, backgroundColor: C.green, foregroundColor: C.bg, child: Text(u?.initials ?? '?', style: const TextStyle(fontWeight: FontWeight.bold))),
                   const SizedBox(width: 10),
                   Expanded(
                       child: Column(
@@ -197,100 +208,177 @@ class HomeScreen extends StatelessWidget {
                         Text('Hello, ${u?.firstName ?? 'there'}!',
                             style: const TextStyle(
                                 fontSize: 18, fontWeight: FontWeight.w800)),
-                        const Text('Ready to learn something new?',
-                            style: TextStyle(fontSize: 11, color: C.muted))
+                        Text('Ready to learn something new?',
+                            style: TextStyle(fontSize: 11, color: C.muted.tone(context)))
                       ]))
                 ]));
               }),
+          IconButton(
+            tooltip: _lightMode.value ? 'Switch to dark mode' : 'Switch to light mode',
+            style: IconButton.styleFrom(backgroundColor: C.yellow.tone(context),
+              foregroundColor: C.gold.tone(context)),
+            onPressed: () => _lightMode.value = !_lightMode.value,
+            icon: Icon(_lightMode.value ? Icons.dark_mode_outlined : Icons.light_mode_outlined)),
+          const SizedBox(width: 6),
           RoundIcon(Icons.notifications_none_rounded,
               onTap: () => sheet(context, const NotificationPanel()))
         ]),
         const SizedBox(height: 25),
-        const Heading('Your learning hub'),
+        Padding(padding: const EdgeInsets.only(bottom: 20),
+          child: Text.rich(TextSpan(children: [
+            const TextSpan(text: 'Your '),
+            TextSpan(text: 'learning', style: TextStyle(color: C.green.tone(context))),
+            const TextSpan(text: ' hub')
+          ]), style: const TextStyle(fontSize: 35, height: 1.1, letterSpacing: -1.2, fontWeight: FontWeight.w600))),
         SearchBox('Find notes, papers or skills',
-            filter: () => sheet(context, const FilterPanel())),
+            onChanged: (v) => setState(() => query = v),
+            filter: () => sheet(context, FilterPanel(initial: filter,
+                onApply: (v) => setState(() => filter = v)))),
+        if (searching) ...[
+          const SectionTitle('Matching resources'),
+          if (matches.isEmpty) const SoftCard(child: Text('No matching resources.')),
+          for (final r in matches)
+            tile(r.title, r.sub, Icons.description_outlined, C.mint.tone(context),
+                () => push(context, PdfViewerScreen(r))),
+          if (filter.type == 0) ...[
+            const SectionTitle('Matching students'),
+            if (matchingPeers.isEmpty) const SoftCard(child: Text('No matching students.')),
+            for (final p in matchingPeers)
+              tile(p.name, [...p.teach, ...p.learn].join(', '), Icons.person_outline, p.color,
+                  () => push(context, StudentDetailsScreen(peer: p)))
+          ]
+        ] else ...[
         SoftCard(
-            color: C.lavender,
-            onTap: () => push(context, const AchievementsScreen()),
-            child:
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                const RoundIcon(Icons.emoji_events_outlined, size: 44),
-                const SizedBox(width: 12),
-                const Expanded(
-                    child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                      Text('Your contributions',
-                          style: TextStyle(
-                              fontSize: 16, fontWeight: FontWeight.w800)),
-                      Text('120 points / Active learner',
-                          style: TextStyle(fontSize: 12, color: C.muted))
-                    ])),
-                const Icon(Icons.arrow_forward_rounded, size: 20)
-              ]),
-              const SizedBox(height: 15),
-              LinearProgressIndicator(
-                  value: .6,
-                  minHeight: 8,
-                  color: C.purple,
-                  backgroundColor: Colors.white,
-                  borderRadius: BorderRadius.circular(20))
-            ])),
+          onTap: () => push(context, const AchievementsScreen()),
+          child: Column(children: [
+            Row(children: [
+              const Expanded(child: Text('Your contributions', style: TextStyle(
+                  fontSize: 18, fontWeight: FontWeight.w600))),
+              Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5), decoration: BoxDecoration(color: C.mint.tone(context), borderRadius: BorderRadius.circular(18)), child: Text('${d.points} pts', style: TextStyle(color: C.green.tone(context), fontWeight: FontWeight.bold))),
+              Icon(Icons.chevron_right_rounded, color: C.green.tone(context))
+            ]),
+            const SizedBox(height: 20),
+            Row(children: [
+              _Metric('Uploads', d.ownUploads.length, C.green.tone(context)),
+              _Metric('Sessions', d.completed.length, C.gold.tone(context)),
+              _Metric('Helpful', d.helpfulCount, const Color(0xFFFFA898).tone(context))
+            ]),
+            const SizedBox(height: 16),
+            LinearProgressIndicator(value: d.progress, color: C.green.tone(context),
+                backgroundColor: C.line.tone(context), borderRadius: BorderRadius.circular(10)),
+            const SizedBox(height: 6),
+            Text('${d.milestone - d.points} points to next milestone',
+                style: TextStyle(color: C.muted.tone(context), fontSize: 12))
+          ])),
+        const SectionTitle('Explore'),
         PhotoBanner(
             'Academic Library', 'Past papers, notes & lab manuals', 'library',
-            color: C.mint, onTap: () => onNavigate(1)),
+            color: C.mint.tone(context), onTap: () => widget.onNavigate(1)),
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(
               child: photoTile('Skill Swap', 'Teach and learn with peers',
-                  'swap', C.lavender, () => onNavigate(2))),
+                  'swap', C.lavender.tone(context), () => widget.onNavigate(2))),
           const SizedBox(width: 10),
           Expanded(
               child: photoTile('Next session', nextSession(context), 'session',
-                  C.yellow, () => onNavigate(3)))
+                  C.yellow.tone(context), () => widget.onNavigate(3)))
         ]),
+        ]
       ]);
 }
 
 class NotificationPanel extends StatelessWidget {
   const NotificationPanel({super.key});
   @override
-  Widget build(BuildContext context) =>
-      const Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Heading('Notifications', 'Sample updates from your community.'),
-        SoftCard(
-            color: C.lavender,
-            child: InfoLine(Icons.person_add_alt_1_outlined,
-                'Ayesha accepted your connection request.')),
-        SoftCard(
-            color: C.mint,
-            child: InfoLine(Icons.calendar_today_outlined,
-                'Reminder: Flutter basics on Thursday.')),
-        SoftCard(
-            child: InfoLine(
-                Icons.thumb_up_outlined, 'Someone marked your notes helpful.'))
-      ]);
+  Widget build(BuildContext context) => ListenableBuilder(
+      listenable: AppData.instance, builder: (context, _) {
+        final d = AppData.instance;
+        final requests = d.connections.where((c) =>
+            c.status == 'pending' && c.recipient == d.userId).toList();
+        final incoming = d.sharedSessions.where((s) =>
+            s.status == 0 && s.recipientId == d.userId).toList();
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const Heading('Notifications', 'Requests from your community.'),
+          if (d.syncError != null) ErrorBanner(d.syncError),
+          for (final c in requests)
+            SoftCard(color: C.lavender.tone(context), child: InfoLine(Icons.person_add_alt_1_outlined,
+                '${d.peers.where((p) => p.id == c.requester).firstOrNull?.name ?? 'A student'} sent a connection request. Open Skill Swap to respond.')),
+          for (final s in incoming)
+            SoftCard(color: C.mint.tone(context), child: InfoLine(Icons.calendar_today_outlined,
+                '${s.partner} requested a session: ${s.skill}. Open Sessions to respond.')),
+          if (requests.isEmpty && incoming.isEmpty)
+            const SoftCard(child: Text('No new requests.'))
+        ]);
+      });
 }
 
-class FilterPanel extends StatelessWidget {
-  const FilterPanel({super.key});
+class ResourceFilter {
+  final String program, semester;
+  final int type;
+  const ResourceFilter({this.program = 'All programs',
+      this.semester = 'All semesters', this.type = 0});
+  ResourceFilter copyWith({int? type}) => ResourceFilter(
+      program: program, semester: semester, type: type ?? this.type);
+  bool get active => program != 'All programs' || semester != 'All semesters' || type != 0;
+  bool matchesProgram(String value) {
+    final text = value.toLowerCase();
+    final semesterNumber = semester.split(' ').last;
+    return (program == 'All programs' || text.contains(program.toLowerCase())) &&
+      (semester == 'All semesters' ||
+        RegExp(r'\bsem(?:ester)?\s*' + semesterNumber + r'\b', caseSensitive: false).hasMatch(text));
+  }
+  bool matches(Resource r, String query) =>
+      (type == 0 || r.type == type) &&
+      (r.programs.isEmpty ? matchesProgram(r.sub) : r.programs.any(matchesProgram)) &&
+      '${r.title} ${r.sub} ${r.desc} ${r.file}'.toLowerCase().contains(query.trim().toLowerCase());
+}
+
+class FilterPanel extends StatefulWidget {
+  final ResourceFilter initial;
+  final ValueChanged<ResourceFilter>? onApply;
+  const FilterPanel({super.key, this.initial = const ResourceFilter(), this.onApply});
+  @override
+  State<FilterPanel> createState() => _FilterPanelState();
+}
+class _FilterPanelState extends State<FilterPanel> {
+  late String program = widget.initial.program;
+  late String semester = widget.initial.semester;
+  late int type = widget.initial.type;
+  static const types = ['All types', 'Past papers', 'Notes', 'Labs', 'Assignments'];
   @override
   Widget build(BuildContext context) =>
       Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         const Heading('Filters'),
-        const SelectField('Program', ['All programs', 'BSIT', 'BSCS', 'BSSE']),
-        const SelectField('Semester', [
-          'All semesters',
-          'Semester 1',
-          'Semester 2',
-          'Semester 3',
-          'Semester 4',
-          'Semester 5'
-        ]),
-        const SelectField(
-            'Resource type', ['All types', 'Past papers', 'Notes', 'Labs']),
+        SelectField('Program', const ['All programs', 'BSIT', 'BSCS', 'BSSE'],
+            initial: program, onChanged: (v) => program = v!),
+        SelectField('Semester', ['All semesters', for (int i = 1; i <= 8; i++) 'Semester $i'],
+            initial: semester, onChanged: (v) => semester = v!),
+        SelectField('Resource type', types, initial: types[type],
+            onChanged: (v) => type = types.indexOf(v!)),
         PrimaryButton('Apply filters', () {
+          widget.onApply?.call(ResourceFilter(program: program, semester: semester, type: type));
           Navigator.pop(context);
         })
       ]);
+}
+
+class _Metric extends StatelessWidget {
+  final String label;
+  final int count;
+  final Color color;
+  const _Metric(this.label, this.count, this.color);
+  @override
+  Widget build(BuildContext context) => Expanded(child: Column(children: [
+    Tooltip(message: 'Share of total points from $label', child: SizedBox.square(dimension: 66, child: Stack(alignment: Alignment.center, children: [
+      Positioned.fill(child: TweenAnimationBuilder<double>(
+        duration: const Duration(milliseconds: 650), curve: Curves.easeOutCubic,
+        tween: Tween(begin: 0.0, end: AppData.instance.points == 0 ? 0.0 : count * (label == 'Uploads' ? 20 : label == 'Sessions' ? 50 : 5) / AppData.instance.points),
+        builder: (_, value, child) => CircularProgressIndicator(
+          value: value, strokeCap: StrokeCap.round, strokeWidth: 5,
+          color: color, backgroundColor: color.withAlpha(78)))),
+      DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, color: color.withAlpha(24)), child: SizedBox.square(dimension: 55, child: Center(child: Text('$count', style: TextStyle(color: color, fontSize: 21, fontWeight: FontWeight.w700)))))
+    ]))),
+    const SizedBox(height: 10),
+    Text(label, style: TextStyle(color: color, fontSize: 12))
+  ]));
 }

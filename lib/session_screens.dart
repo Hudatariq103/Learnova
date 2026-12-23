@@ -8,7 +8,7 @@ class SessionsScreen extends StatefulWidget {
 
 class _SessionsScreenState extends State<SessionsScreen> {
   int tab = 1;
-  void feedback() => sheet(context, const FeedbackPanel());
+  void feedback(Session s) => sheet(context, FeedbackPanel(session: s));
   void detail(Session s) => sheet(
       context,
       Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -25,18 +25,22 @@ class _SessionsScreenState extends State<SessionsScreen> {
             s.online ? Icons.link_rounded : Icons.location_on_outlined, s.place)
       ];
 
-  void setStatus(Session s, int status) {
-    s.status = status;
-    AppData.instance.save();
-  }
-
+  AppData get d => AppData.instance;
+  void setStatus(Session s, int status) => swapAction(context,
+      () => d.changeSession(s, status), status == 1 ? 'Session accepted.' :
+      status == 2 ? 'Session completed.' : 'Session removed.');
   void remove(Session s) {
-    AppData.instance.sessions.remove(s);
-    AppData.instance.save();
+    if (s.shared) {
+      setStatus(s, 3);
+    } else {
+      d.sessions.remove(s);
+      d.save();
+      demo(context, 'Local record removed.');
+    }
   }
 
   Widget card(Session s) => SoftCard(
-      color: [C.yellow, C.mint, C.lavender][tab],
+      color: [C.yellow.tone(context), C.mint.tone(context), C.lavender.tone(context)][tab],
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         if (tab == 1) ...[
           const StudyPhoto('session', height: 145),
@@ -53,54 +57,60 @@ class _SessionsScreenState extends State<SessionsScreen> {
                     style: const TextStyle(
                         fontSize: 18, fontWeight: FontWeight.w800)),
                 Text('With ${s.partner}',
-                    style: const TextStyle(fontSize: 12, color: C.muted))
+                    style: TextStyle(fontSize: 12, color: C.muted.tone(context)))
               ])),
           RoundIcon(Icons.more_horiz_rounded, size: 34, onTap: () => detail(s))
         ]),
         const SizedBox(height: 12),
-        Tag(['Pending', 'Accepted', 'Completed'][tab], color: Colors.white),
+        Tag(['Pending', 'Accepted', 'Completed'][tab], color: C.panel.tone(context)),
         const SizedBox(height: 14),
         ...info(s),
         const SizedBox(height: 8),
-        if (s.online && s.place.startsWith('https://') && tab < 2)
+        if (s.shared && s.online && s.place.startsWith('https://') && tab == 1)
           Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: SizedBox(
                   width: double.infinity,
                   child: SmallButton(
                       'Join meeting', () => launchUrl(Uri.parse(s.place))))),
-        if (tab == 0) ...[
-          Row(children: [
-            Expanded(child: SmallButton('Accept', () => setStatus(s, 1))),
-            const SizedBox(width: 8),
-            Expanded(child: SmallButton('Decline', () => remove(s)))
-          ]),
-          TextButton(
-              onPressed: () => confirm(context, 'Delete pending request?',
-                  'This request will be removed.', () => remove(s)),
-              child: const Text('Delete my pending request'))
+        if (!s.shared) ...[
+          const Text('Old local record — not sent to a partner.'),
+          if (tab < 2)
+            SmallButton('Remove local record', () => remove(s))
+        ] else if (tab == 0) ...[
+          if (s.recipientId == d.userId)
+            Row(children: [
+              Expanded(child: SmallButton('Accept', () => setStatus(s, 1))),
+              const SizedBox(width: 8),
+              Expanded(child: SmallButton('Decline', () => remove(s)))
+            ])
+          else ...[
+            const Text('Waiting for your partner to respond.'),
+            TextButton(
+                onPressed: () => confirm(context, 'Delete pending request?',
+                    'This request will be removed.', () => remove(s)),
+                child: const Text('Delete my pending request'))
+          ]
         ] else if (tab == 1) ...[
           Row(children: [
-            Expanded(
-                child: SmallButton(
-                    'Reschedule',
-                    () => push(context, BookSessionScreen(session: s),
-                        need: Permission.bookSession))),
-            const SizedBox(width: 8),
-            Expanded(
-                child: SmallButton(
-                    'Cancel',
-                    () => confirm(context, 'Cancel session?',
-                        'This session will be removed.', () => remove(s))))
+            if (s.requesterId == d.userId) ...[
+              Expanded(child: SmallButton('Reschedule',
+                  () => push(context, BookSessionScreen(session: s),
+                      need: Permission.bookSession))),
+              const SizedBox(width: 8)
+            ],
+            Expanded(child: SmallButton('Cancel', () => confirm(context,
+                'Cancel session?', 'This session will be removed.', () => remove(s))))
           ]),
-          Center(
-              child: TextButton(
-                  onPressed: () => setStatus(s, 2),
-                  child: const Text('Mark as complete')))
-        ] else
-          SizedBox(
-              width: double.infinity,
-              child: SmallButton('Give feedback', feedback))
+          Center(child: TextButton(onPressed: () => setStatus(s, 2),
+              child: const Text('Mark as complete')))
+        ] else if (s.reviews.containsKey(d.userId))
+          SoftCard(child: Text('Feedback submitted: ${s.reviews[d.userId]['stars']} / 5'))
+        else
+          SizedBox(width: double.infinity, child: SmallButton('Give feedback', () => feedback(s))),
+        if (s.shared && tab == 2 && s.reviews.containsKey(s.otherId(d.userId)))
+          SoftCard(child: Text('Partner feedback: ${s.reviews[s.otherId(d.userId)]['stars']} / 5\n${s.reviews[s.otherId(d.userId)]['comment']}')),
+
       ]));
 
   @override
@@ -119,13 +129,14 @@ class _SessionsScreenState extends State<SessionsScreen> {
             : tab == 1
                 ? 'Your upcoming sessions'
                 : 'Learning history'),
+        if (d.syncError != null) ErrorBanner(d.syncError),
         for (final s in AppData.instance.sessionsWith(tab)) card(s),
         if (AppData.instance.sessionsWith(tab).isEmpty)
           const SoftCard(child: Text('No sessions here yet.')),
         const SizedBox(height: 4),
         SoftCard(
-            color: C.lavender,
-            child: const Column(
+            color: C.lavender.tone(context),
+            child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text('After your session',
@@ -134,7 +145,7 @@ class _SessionsScreenState extends State<SessionsScreen> {
                   SizedBox(height: 5),
                   Text(
                       'Mark it complete and leave feedback for your learning partner.',
-                      style: TextStyle(color: C.muted, fontSize: 13))
+                      style: TextStyle(color: C.muted.tone(context), fontSize: 13))
                 ])),
         const SizedBox(height: 16),
         PrimaryButton(
@@ -148,15 +159,24 @@ class _SessionsScreenState extends State<SessionsScreen> {
 class BookSessionScreen extends StatefulWidget {
   /// The session to reschedule, or null to book a new one.
   final Session? session;
-  const BookSessionScreen({super.key, this.session});
+  final Peer? peer;
+  const BookSessionScreen({super.key, this.session, this.peer});
   @override
   State<BookSessionScreen> createState() => _BookSessionScreenState();
 }
 
 class _BookSessionScreenState extends State<BookSessionScreen> {
   late final old = widget.session;
-  late String partner = old?.partner ?? peers.first.name;
-  late String skill = old?.skill ?? 'Flutter basics';
+  AppData get d => AppData.instance;
+  late String? partnerId = old?.recipientId ?? widget.peer?.id;
+  Peer? get partner => d.peers.where((p) => p.id == partnerId).firstOrNull;
+  late String skill = old?.skill ?? '';
+  bool saving = false;
+  @override
+  void dispose() {
+    place.dispose();
+    super.dispose();
+  }
   late final place = TextEditingController(text: old?.place);
   late bool online = old?.online ?? false;
   bool makingMeet = false;
@@ -188,7 +208,7 @@ class _BookSessionScreenState extends State<BookSessionScreen> {
     setState(() => makingMeet = true);
     try {
       place.text =
-          await MeetService.createMeeting('$skill with $partner', s, minutes);
+          await MeetService.createMeeting('$skill with ${partner?.name ?? 'partner'}', s, minutes);
       if (mounted)
         demo(context, 'Meet link created and added to your calendar.');
     } on MeetException catch (e) {
@@ -197,22 +217,33 @@ class _BookSessionScreenState extends State<BookSessionScreen> {
     if (mounted) setState(() => makingMeet = false);
   }
 
-  void submit() {
+  Future<void> submit() async {
+    if (saving) return;
+    final chosen = partner;
+    if (chosen == null) return demo(context, 'Please choose a learning partner.');
+    if (skill.trim().isEmpty && chosen.teach.isNotEmpty) skill = chosen.teach.first;
+    if (skill.trim().isEmpty) return demo(context, 'Please enter or select a skill.');
+    if (skill.trim().length > 100) return demo(context, 'Skill must be 100 characters or less.');
     final s = start();
     if (s == null) return;
     final p = place.text.trim();
     if (p.isEmpty)
       return demo(
           context, 'Please enter the meeting ${online ? 'link' : 'location'}.');
+    if (p.length > 1000) return demo(context, 'Meeting location or link is too long.');
     if (online && !p.startsWith('https://'))
       return demo(context, 'The meeting link must start with https://');
-    AppData.instance.sessions
-      ..remove(old)
-      ..add(Session(partner, skill, p, online, s, minutes, old?.status ?? 0));
-    AppData.instance.save();
-    Navigator.pop(context);
-    demo(context,
-        old == null ? 'Request added to Pending.' : 'Session updated.');
+    setState(() => saving = true);
+    try {
+      await d.requestSession(chosen, skill.trim(), p, online, s, minutes, old: old);
+      if (!mounted) return;
+      demo(context, old == null ? 'Request sent to your partner.' : 'New time sent for approval.');
+      Navigator.pop(context);
+    } catch (_) {
+      if (mounted) demo(context, 'Could not send. Check connection and request status.');
+    } finally {
+      if (mounted) setState(() => saving = false);
+    }
   }
 
   Future<void> pickDate() async {
@@ -237,8 +268,8 @@ class _BookSessionScreenState extends State<BookSessionScreen> {
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(label,
-                style: const TextStyle(
-                    fontSize: 12, color: C.muted, fontWeight: FontWeight.w600)),
+                style: TextStyle(
+                    fontSize: 12, color: C.muted.tone(context), fontWeight: FontWeight.w600)),
             const SizedBox(height: 6),
             SoftCard(
                 padding:
@@ -252,21 +283,28 @@ class _BookSessionScreenState extends State<BookSessionScreen> {
                 ]))
           ]));
   @override
-  Widget build(BuildContext context) => ScreenFrame(children: [
+  Widget build(BuildContext context) => ListenableBuilder(listenable: d, builder: (context, _) => ScreenFrame(children: [
         Heading(old != null ? 'Reschedule session' : 'Book a session',
             'Choose a time that works for both of you.'),
-        SelectField('Learning partner', [for (final p in peers) p.name],
-            initial: partner, onChanged: (v) => partner = v!),
-        SelectField(
-            'Skill',
-            const [
-              'Flutter basics',
-              'Figma essentials',
-              'Python basics',
-              'Data Analysis'
-            ],
-            initial: skill,
-            onChanged: (v) => skill = v!),
+        Text('Learning partner', style: TextStyle(fontSize: 12, color: C.muted.tone(context), fontWeight: FontWeight.w600)),
+        const SizedBox(height: 6),
+        DropdownButtonFormField<String>(
+            key: ValueKey('partner-$partnerId-${partner?.id}'),
+            initialValue: partner?.id,
+            isExpanded: true,
+            hint: Text(d.peers.isEmpty ? 'No students available' : 'Choose a student'),
+            items: [for (final p in d.peers) DropdownMenuItem(value: p.id,
+                child: Text('${p.name} / ${p.program}', overflow: TextOverflow.ellipsis))],
+            onChanged: old != null || d.peers.isEmpty ? null :
+                (v) => setState(() { partnerId = v; skill = ''; })),
+        const SizedBox(height: 13),
+        if (partner != null && partner!.teach.isNotEmpty)
+          SelectField('Skill', [...{if (skill.isNotEmpty) skill, ...partner!.teach}],
+              key: ValueKey('skill-$partnerId-${partner!.teach.join("|")}'), initial: skill.isEmpty ? partner!.teach.first : skill,
+              onChanged: (v) => skill = v ?? '')
+        else
+          LabelField('Skill', 'e.g. Flutter basics', key: ValueKey('skill-text-$partnerId'),
+              initial: skill, onChanged: (v) => skill = v),
         picker(
             'Date',
             date == null
@@ -280,9 +318,9 @@ class _BookSessionScreenState extends State<BookSessionScreen> {
             const ['60 minutes', '30 minutes', '45 minutes', '90 minutes'],
             initial: '$minutes minutes',
             onChanged: (v) => minutes = int.parse(v!.split(' ').first)),
-        const Text('Meeting mode',
+        Text('Meeting mode',
             style: TextStyle(
-                fontSize: 12, color: C.muted, fontWeight: FontWeight.w600)),
+                fontSize: 12, color: C.muted.tone(context), fontWeight: FontWeight.w600)),
         const SizedBox(height: 7),
         PillTabs(
             const ['In person', 'Online'],
@@ -299,18 +337,43 @@ class _BookSessionScreenState extends State<BookSessionScreen> {
               makingMeet ? 'Creating link...' : 'Create Google Meet link',
               createMeet),
         const SizedBox(height: 8),
-        PrimaryButton(old != null ? 'Save changes' : 'Send request', submit)
-      ]);
+        PrimaryButton(old != null ? 'Save changes' : 'Send request', submit, loading: saving)
+      ]));
 }
 
 class FeedbackPanel extends StatefulWidget {
-  const FeedbackPanel({super.key});
+  final Session session;
+  const FeedbackPanel({super.key, required this.session});
   @override
   State<FeedbackPanel> createState() => _FeedbackPanelState();
 }
 
 class _FeedbackPanelState extends State<FeedbackPanel> {
-  int stars = 4;
+  int stars = 0;
+  final comment = TextEditingController();
+  bool saving = false;
+  @override
+  void dispose() {
+    comment.dispose();
+    super.dispose();
+  }
+  Future<void> submit() async {
+    if (saving) return;
+    if (stars == 0 || comment.text.trim().isEmpty) {
+      return demo(context, 'Please select a rating and enter feedback.');
+    }
+    setState(() => saving = true);
+    try {
+      await AppData.instance.reviewSession(widget.session, stars, comment.text);
+      if (!mounted) return;
+      demo(context, 'Feedback submitted. Thank you!');
+      Navigator.pop(context);
+    } catch (_) {
+      if (mounted) demo(context, 'Could not save feedback. Check connection or whether it was already submitted.');
+    } finally {
+      if (mounted) setState(() => saving = false);
+    }
+  }
   @override
   Widget build(BuildContext context) =>
       Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -325,11 +388,10 @@ class _FeedbackPanelState extends State<FeedbackPanel> {
                         i < stars
                             ? Icons.star_rounded
                             : Icons.star_outline_rounded,
-                        color: C.purple,
+                        color: C.purple.tone(context),
                         size: 32)))),
-        const LabelField('Feedback', 'Share your experience', lines: 3),
-        PrimaryButton('Submit feedback', () {
-          Navigator.pop(context);
-        })
+        LabelField('Feedback', 'Share your experience', lines: 3, controller: comment,
+            formatters: [LengthLimitingTextInputFormatter(1000)]),
+        PrimaryButton('Submit feedback', submit, loading: saving)
       ]);
 }

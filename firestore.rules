@@ -25,6 +25,93 @@ service cloud.firestore {
       allow update: if me() == uid && request.resource.data.role == resource.data.role;
     }
 
+    // Requests are shared between authenticated participants only.
+    function member(d) {
+      return signedIn() && me() in d.participants;
+    }
+    function validPair(d) {
+      return d.requesterId == me() && d.recipientId is string
+          && d.recipientId != me() && d.participants is list
+          && d.participants.size() == 2 && me() in d.participants
+          && d.recipientId in d.participants
+          && exists(/databases/$(database)/documents/users/$(d.recipientId))
+          && get(/databases/$(database)/documents/users/$(d.recipientId)).data.role == 'student';
+    }
+    function connectionRequest(d, id) {
+      return validPair(d) && d.status == 'pending'
+          && d.keys().hasOnly(['requesterId', 'recipientId', 'participants', 'status'])
+          && id == d.participants[0] + '__' + d.participants[1];
+    }
+    match /connections/{id} {
+      allow get: if signedIn() && (!exists(/databases/$(database)/documents/connections/$(id))
+        || member(resource.data));
+      allow list: if member(resource.data);
+      allow create: if signedIn() && connectionRequest(request.resource.data, id);
+      allow update: if member(resource.data) && (
+        (resource.data.status == 'pending' && resource.data.recipientId == me()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+          && request.resource.data.status in ['accepted', 'declined'])
+        || (resource.data.status == 'declined' && connectionRequest(request.resource.data, id)
+          && request.resource.data.participants == resource.data.participants)
+      );
+    }
+
+    function validSessionFields(d) {
+      return d.skill is string && d.skill.size() > 0 && d.skill.size() <= 100
+          && d.place is string && d.place.size() > 0 && d.place.size() <= 1000
+          && d.online is bool && d.start is string
+          && d.minutes in [30, 45, 60, 90];
+    }
+    function feedbackValid(d, before, id) {
+      let review = d.reviews[me()];
+      let ratingId = id + '_' + me();
+      return before.status == 2 && !before.reviews.keys().hasAny([me()])
+          && d.diff(before).affectedKeys().hasOnly(['reviews'])
+          && d.reviews.diff(before.reviews).affectedKeys().hasOnly([me()])
+          && review.keys().hasOnly(['stars', 'comment'])
+          && review.stars is int && review.stars >= 1 && review.stars <= 5
+          && review.comment is string && review.comment.size() > 0 && review.comment.size() <= 1000
+          && existsAfter(/databases/$(database)/documents/sessionRatings/$(ratingId))
+          && getAfter(/databases/$(database)/documents/sessionRatings/$(ratingId)).data.stars == review.stars;
+    }
+    match /sessions/{id} {
+      allow read: if member(resource.data);
+      allow create: if signedIn() && validPair(request.resource.data)
+        && request.resource.data.keys().hasOnly(['requesterId', 'recipientId',
+          'requesterName', 'recipientName', 'participants', 'status', 'skill',
+          'place', 'online', 'start', 'minutes', 'reviews'])
+        && request.resource.data.status == 0 && request.resource.data.reviews == {}
+        && validSessionFields(request.resource.data)
+        && request.resource.data.requesterName == get(/databases/$(database)/documents/users/$(me())).data.fullName
+        && request.resource.data.recipientName == get(/databases/$(database)/documents/users/$(request.resource.data.recipientId)).data.fullName;
+      allow update: if member(resource.data) && (
+        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']) && (
+          (resource.data.status == 0 && request.resource.data.status == 1
+            && resource.data.recipientId == me())
+          || (resource.data.status == 1 && request.resource.data.status == 2)
+          || (resource.data.status in [0, 1] && request.resource.data.status == 3)))
+        || (resource.data.requesterId == me() && resource.data.status in [0, 1]
+            && request.resource.data.status == 0 && validSessionFields(request.resource.data)
+            && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['skill', 'place', 'online', 'start', 'minutes', 'status']))
+        || feedbackValid(request.resource.data, resource.data, id)
+      );
+    }
+    // Public numeric ratings only; written with private feedback in a transaction.
+    match /sessionRatings/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn() && validRating(request.resource.data, id);
+    }
+    function validRating(d, id) {
+      let session = getAfter(/databases/$(database)/documents/sessions/$(d.sessionId)).data;
+      return d.keys().hasOnly(['sessionId', 'authorId', 'targetId', 'stars'])
+        && d.authorId == me() && id == d.sessionId + '_' + me()
+        && member(session) && session.status == 2 && d.targetId != me()
+        && d.targetId in session.participants
+        && d.stars is int && d.stars >= 1 && d.stars <= 5
+        && session.reviews[me()].stars == d.stars;
+    }
+
     // Library uploads: only the owner edits; the owner or a moderator deletes.
     match /resources/{id} {
       allow read: if signedIn();

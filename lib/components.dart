@@ -1,17 +1,20 @@
 part of 'main.dart';
 
 class C {
-  static const bg = Color(0xFFF7F5FA);
-  static const ink = Color(0xFF23232B);
-  static const muted = Color(0xFF6B6674);
-  static const lavender = Color(0xFFD9C8EE);
-  static const mint = Color(0xFFD0E6E0);
-  static const yellow = Color(0xFFFFE8A3);
-  static const purple = Color(0xFF7955B0);
-  static const accent = Color(0xFFB49ADC);
-  static const line = Color(0xFFE9E4EE);
-  static const error = Color(0xFFC0392B);
-  static const errorBg = Color(0xFFFBE3E1);
+  static const bg = Color(0xFF0B0C0D);
+  static const panel = Color(0xFF1C1D1F);
+  static const ink = Color(0xFFF7F6F0);
+  static const muted = Color(0xFFBABDBB);
+  static const green = Color(0xFF8BD397);
+  static const gold = Color(0xFFE8DC73);
+  static const lavender = Color(0xFF24262A);
+  static const mint = Color(0xFF1B3328);
+  static const yellow = Color(0xFF37331F);
+  static const purple = green;
+  static const accent = gold;
+  static const line = Color(0xFF373B3D);
+  static const error = Color(0xFFFF998C);
+  static const errorBg = Color(0xFF402225);
 }
 
 /// Opens [page]. If [need] is given, the page is protected: the user must be
@@ -52,9 +55,9 @@ void welcome(BuildContext context) => Navigator.of(context).pushAndRemoveUntil(
 void demo(BuildContext context,
     [String message = 'UI preview only — backend will be added later.']) {
   ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(message),
+      content: Text(message, style: TextStyle(color: C.ink.tone(context))),
       behavior: SnackBarBehavior.floating,
-      backgroundColor: C.ink,
+      backgroundColor: C.panel.tone(context),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))));
 }
 
@@ -71,7 +74,7 @@ void confirm(BuildContext context, String title, String message,
     showDialog<void>(
         context: context,
         builder: (ctx) =>
-            AlertDialog(title: Text(title), content: Text(message), actions: [
+            AlertDialog(title: Text(title), content: Text(message, style: TextStyle(color: C.ink.tone(context))), actions: [
               TextButton(
                   onPressed: () => Navigator.pop(ctx),
                   child: const Text('Back')),
@@ -169,15 +172,15 @@ class Heading extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(title,
             style: const TextStyle(
-                fontSize: 32,
-                height: 1.06,
-                fontWeight: FontWeight.w800,
+                fontSize: 35,
+                height: 1.1,
+                fontWeight: FontWeight.w600,
                 letterSpacing: -1.2)),
         if (subtitle.isNotEmpty) ...[
           const SizedBox(height: 8),
           Text(subtitle,
               style:
-                  const TextStyle(color: C.muted, fontSize: 13.5, height: 1.5))
+                  TextStyle(color: C.muted.tone(context), fontSize: 13.5, height: 1.5))
         ]
       ]));
 }
@@ -200,7 +203,7 @@ class SoftCard extends StatelessWidget {
   final VoidCallback? onTap;
   const SoftCard(
       {super.key,
-      this.color = Colors.white,
+      this.color = C.panel,
       required this.child,
       this.padding = const EdgeInsets.all(16),
       this.onTap});
@@ -208,10 +211,11 @@ class SoftCard extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Material(
-          color: color,
+          color: color.tone(context),
           borderRadius: BorderRadius.circular(24),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
+              hoverColor: C.green.tone(context).withAlpha(19), splashColor: C.green.tone(context).withAlpha(38),
               onTap: onTap, child: Padding(padding: padding, child: child))));
 }
 
@@ -221,10 +225,10 @@ class RoundIcon extends StatelessWidget {
   final double size;
   final VoidCallback? onTap;
   const RoundIcon(this.icon,
-      {super.key, this.color = Colors.white, this.size = 44, this.onTap});
+      {super.key, this.color = C.panel, this.size = 44, this.onTap});
   @override
   Widget build(BuildContext context) => Material(
-      color: color,
+      color: color.tone(context),
       shape: const CircleBorder(),
       child: InkWell(
           customBorder: const CircleBorder(),
@@ -232,7 +236,7 @@ class RoundIcon extends StatelessWidget {
           child: SizedBox(
               width: size,
               height: size,
-              child: Icon(icon, color: C.ink, size: size * .49))));
+              child: Icon(icon, color: C.ink.tone(context), size: size * .49))));
 }
 
 class PrimaryButton extends StatelessWidget {
@@ -244,7 +248,7 @@ class PrimaryButton extends StatelessWidget {
   const PrimaryButton(this.text, this.onTap,
       {super.key,
       this.icon = Icons.arrow_forward_rounded,
-      this.color = C.ink,
+      this.color = C.green,
       this.loading = false});
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -254,9 +258,9 @@ class PrimaryButton extends StatelessWidget {
           onPressed: loading ? null : onTap,
           style: FilledButton.styleFrom(
               backgroundColor: color,
-              foregroundColor: color == C.ink ? Colors.white : C.ink,
+              foregroundColor: color.computeLuminance() > .4 ? C.bg : C.ink,
               disabledBackgroundColor: color.withAlpha(150),
-              disabledForegroundColor: Colors.white,
+              disabledForegroundColor: C.panel,
               shape: const StadiumBorder(),
               padding: const EdgeInsets.symmetric(horizontal: 20)),
           child: Row(children: [
@@ -271,7 +275,7 @@ class PrimaryButton extends StatelessWidget {
                     width: 20,
                     height: 20,
                     child: CircularProgressIndicator(
-                        strokeWidth: 2.4, color: Colors.white))
+                        strokeWidth: 2.4, color: C.panel))
                 : Icon(icon, size: 20)
           ])));
 }
@@ -284,8 +288,8 @@ class SmallButton extends StatelessWidget {
   Widget build(BuildContext context) => FilledButton(
       onPressed: onTap,
       style: FilledButton.styleFrom(
-          backgroundColor: Colors.white,
-          foregroundColor: C.ink,
+          backgroundColor: C.green,
+          foregroundColor: C.bg,
           shape: const StadiumBorder(),
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10)),
       child: Text(text,
@@ -334,8 +338,8 @@ class _LabelFieldState extends State<LabelField> {
       padding: const EdgeInsets.only(bottom: 13),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(widget.label,
-            style: const TextStyle(
-                fontWeight: FontWeight.w600, fontSize: 12, color: C.muted)),
+            style: TextStyle(
+                fontWeight: FontWeight.w600, fontSize: 12, color: C.muted.tone(context))),
         const SizedBox(height: 6),
         TextFormField(
             controller: widget.controller,
@@ -393,8 +397,8 @@ class _SelectFieldState extends State<SelectField> {
       padding: const EdgeInsets.only(bottom: 13),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(widget.label,
-            style: const TextStyle(
-                fontSize: 12, color: C.muted, fontWeight: FontWeight.w600)),
+            style: TextStyle(
+                fontSize: 12, color: C.muted.tone(context), fontWeight: FontWeight.w600)),
         const SizedBox(height: 6),
         DropdownButtonFormField<String>(
             initialValue: selected,
@@ -418,11 +422,13 @@ class _SelectFieldState extends State<SelectField> {
 class SearchBox extends StatelessWidget {
   final String hint;
   final VoidCallback? filter;
-  const SearchBox(this.hint, {super.key, this.filter});
+  final ValueChanged<String>? onChanged;
+  const SearchBox(this.hint, {super.key, this.filter, this.onChanged});
   @override
   Widget build(BuildContext context) => Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: TextField(
+          onChanged: onChanged,
           decoration: InputDecoration(
               hintText: hint,
               prefixIcon: const Icon(Icons.search_rounded),
@@ -449,7 +455,7 @@ class PillTabs extends StatelessWidget {
                       padding: EdgeInsets.only(
                           right: i == labels.length - 1 ? 0 : 6),
                       child: Material(
-                          color: i == selected ? C.ink : Colors.white,
+                          color: i == selected ? C.gold : C.panel.tone(context),
                           shape: const StadiumBorder(),
                           child: InkWell(
                               borderRadius: BorderRadius.circular(40),
@@ -457,7 +463,7 @@ class PillTabs extends StatelessWidget {
                               child: Padding(
                                   padding: const EdgeInsets.symmetric(
                                       vertical: 12, horizontal: 3),
-                                  child: Text(labels[i],
+                                  child: FittedBox(fit: BoxFit.scaleDown, child: Text(labels[i],
                                       textAlign: TextAlign.center,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
@@ -465,8 +471,8 @@ class PillTabs extends StatelessWidget {
                                           fontSize: 11,
                                           fontWeight: FontWeight.w700,
                                           color: i == selected
-                                              ? Colors.white
-                                              : C.ink))))))))));
+                                              ? C.bg
+                                              : C.ink.tone(context))))))))))));
 }
 
 class Tag extends StatelessWidget {
@@ -477,7 +483,7 @@ class Tag extends StatelessWidget {
   Widget build(BuildContext context) => Container(
       padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
       decoration:
-          BoxDecoration(color: color, borderRadius: BorderRadius.circular(40)),
+          BoxDecoration(color: color.tone(context), borderRadius: BorderRadius.circular(40)),
       child: Text(text,
           style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)));
 }
@@ -491,10 +497,10 @@ class Avatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => CircleAvatar(
       radius: size / 2,
-      backgroundColor: color,
+      backgroundColor: color.tone(context),
       child: Text(initials,
           style: TextStyle(
-              color: C.ink,
+              color: C.ink.tone(context),
               fontWeight: FontWeight.w800,
               fontSize: size * .28)));
 }
@@ -548,7 +554,7 @@ class InfoLine extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
       padding: const EdgeInsets.only(bottom: 9),
       child: Row(children: [
-        Icon(icon, size: 17, color: C.muted),
+        Icon(icon, size: 17, color: C.muted.tone(context)),
         const SizedBox(width: 9),
         Expanded(child: Text(text, style: const TextStyle(fontSize: 13)))
       ]));
@@ -566,14 +572,14 @@ class ErrorBanner extends StatelessWidget {
         child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             decoration: BoxDecoration(
-                color: C.errorBg, borderRadius: BorderRadius.circular(16)),
+                color: C.errorBg.tone(context), borderRadius: BorderRadius.circular(16)),
             child: Row(children: [
-              const Icon(Icons.error_outline_rounded, color: C.error, size: 20),
+              Icon(Icons.error_outline_rounded, color: C.error.tone(context), size: 20),
               const SizedBox(width: 10),
               Expanded(
                   child: Text(message!,
-                      style: const TextStyle(
-                          color: C.error,
+                      style: TextStyle(
+                          color: C.error.tone(context),
                           fontSize: 13,
                           fontWeight: FontWeight.w600)))
             ])));
@@ -595,7 +601,7 @@ class StudyPhoto extends StatelessWidget {
           errorBuilder: (_, error, stack) => Container(
               height: height,
               width: width,
-              color: C.lavender,
+              color: C.lavender.tone(context),
               child: const Icon(Icons.menu_book_outlined))));
 }
 
@@ -607,22 +613,109 @@ class PhotoBanner extends StatelessWidget {
       {super.key, this.color = C.lavender, this.onTap});
   @override
   Widget build(BuildContext context) => SoftCard(
-      color: color,
+      color: photo == 'swap' ? C.gold : C.green,
       onTap: onTap,
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(20),
       child: Row(children: [
-        Expanded(
-            child:
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(title,
-              style:
-                  const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 6),
-          Text(subtitle, style: const TextStyle(fontSize: 12, color: C.muted)),
-          const SizedBox(height: 8),
-          const RoundIcon(Icons.arrow_forward_rounded, size: 30)
+        Expanded(flex: 5, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(title, style: const TextStyle(color: C.bg, fontSize: 24,
+              height: 1.08, letterSpacing: -.8, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 9),
+          Text(subtitle, style: const TextStyle(fontSize: 13, color: C.bg)),
+          if (onTap != null) ...[
+            const SizedBox(height: 16),
+            const RoundIcon(Icons.north_east_rounded, size: 36)
+          ]
         ])),
         const SizedBox(width: 10),
-        Expanded(child: StudyPhoto(photo, height: 128))
+        Flexible(flex: 3, child: Center(child: SubjectArt(
+            photo == 'swap' ? 'Skill Swap' : 'Library', size: 120, clear: true)))
       ]));
+}
+
+/// Subject covers are drawn at the device's resolution, including on web.
+class SubjectArt extends StatelessWidget {
+  final String title;
+  final double size;
+  final bool clear;
+  final int variant;
+  const SubjectArt(this.title, {super.key, this.size = 72, this.clear = false, this.variant = 1});
+
+  static const designs = <String, (IconData, int)>{
+    'aict lab': (Icons.computer_rounded, 0),
+    'applied physics': (Icons.science_outlined, 1),
+    'fehm-ul-quran 1': (Icons.auto_stories_outlined, 2),
+    'functional english': (Icons.translate_rounded, 3),
+    'pakistan studies': (Icons.flag_outlined, 4),
+    'information security': (Icons.shield_outlined, 5),
+    'mobile computing': (Icons.phone_android_rounded, 6),
+    'probability and statistics': (Icons.stacked_line_chart_rounded, 7),
+    'civics and community engagement': (Icons.account_balance_outlined, 8),
+    'visual programming lab': (Icons.code_rounded, 9),
+    'data structures': (Icons.account_tree_outlined, 10),
+    'database systems': (Icons.storage_rounded, 11),
+    'computer networks': (Icons.hub_outlined, 12),
+    'library': (Icons.auto_stories_outlined, 13),
+    'skill swap': (Icons.swap_horiz_rounded, 14),
+    'next session': (Icons.calendar_month_outlined, 15),
+  };
+  static const palette = [C.gold, Color(0xFFABBFEA), C.green, Color(0xFFF0AB87),
+    Color(0xFF8DCBB9), Color(0xFFC3B6E7), Color(0xFF91CBE3),
+    Color(0xFFECA5AE), Color(0xFFEEC788), Color(0xFFB7D991)];
+  @override
+  Widget build(BuildContext context) {
+    final key = title.trim().toLowerCase();
+    final design = designs[key] ?? designs.entries.where((entry) => key.startsWith('${entry.key} ')).firstOrNull?.value;
+    final seed = (design?.$2 ?? key.codeUnits.fold<int>(0, (n, v) => (n * 31 + v) % 997)) + (variant - 1) * 7;
+    final initials = key.split(RegExp(r'\s+')).where((word) => word.isNotEmpty)
+        .take(2).map((word) => word[0]).join().toUpperCase();
+    return ConstrainedBox(constraints: BoxConstraints(maxWidth: size, maxHeight: size),
+      child: AspectRatio(aspectRatio: 1, child: DecoratedBox(
+        decoration: BoxDecoration(color: clear ? Colors.transparent : palette[seed % palette.length],
+          borderRadius: BorderRadius.circular(size * .24)),
+        child: CustomPaint(painter: _CoverLines(seed), child: Center(
+          child: design == null
+            ? Text(initials, style: TextStyle(color: C.bg, fontWeight: FontWeight.w800, fontSize: size * .28))
+            : Icon(design.$1, color: C.bg, size: size * .44)
+        )))));
+  }
+}
+
+class _CoverLines extends CustomPainter {
+  final int seed;
+  const _CoverLines(this.seed);
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.scale(size.width / 100);
+    final pen = Paint()..color = C.bg..style = PaintingStyle.stroke
+      ..strokeWidth = 1.55..strokeCap = StrokeCap.round;
+    canvas.translate(50, 50);
+    canvas.rotate((seed.isEven ? 1 : -1) * .14);
+    if (seed % 3 == 0) {
+      canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTRB(-32,-29,32,29),
+          const Radius.circular(9)), pen);
+      for (int k = -1; k <= 1; k++) {
+        canvas.drawLine(Offset(k*9.0,32), Offset(k*9.0,39),pen);
+        canvas.drawLine(Offset(k*9.0,-32), Offset(k*9.0,-39),pen);
+      }
+    } else if (seed % 3 == 1) {
+      canvas.drawOval(const Rect.fromLTRB(-36,-28,36,28), pen);
+      canvas.drawArc(const Rect.fromLTRB(-31,-34,31,34), .5, 2.1, false, pen);
+      canvas.drawArc(const Rect.fromLTRB(-31,-34,31,34), 3.65, 2.1, false, pen);
+    } else {
+      canvas.drawCircle(Offset.zero, 30, pen);
+      for (int k=0; k<16; k++) {
+        canvas.rotate(.392699);
+        canvas.drawLine(const Offset(0,34), Offset(0,k.isEven ? 40.0 : 37.0),pen);
+      }
+    }
+    for (final p in [const Offset(-33,-33), const Offset(33,33)]) {
+      canvas.drawLine(p - const Offset(4,0),p + const Offset(4,0),pen);
+      canvas.drawLine(p - const Offset(0,4),p + const Offset(0,4),pen);
+    }
+    canvas.restore();
+  }
+  @override
+  bool shouldRepaint(_CoverLines oldDelegate) => oldDelegate.seed != seed;
 }

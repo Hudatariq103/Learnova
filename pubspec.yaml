@@ -25,3 +25,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/images/
+    - assets/papers/semester_1/
+    - assets/papers/semester_3/
+    - assets/papers/semester_4/
+    - assets/papers/semesters_3_7/

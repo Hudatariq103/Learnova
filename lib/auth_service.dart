@@ -54,6 +54,7 @@ class AppUser {
   final String email;
   final String regNo;
   final String program;
+  final String bio;
   final UserRole role;
   final DateTime createdAt;
 
@@ -63,6 +64,7 @@ class AppUser {
     required this.email,
     required this.regNo,
     required this.program,
+    this.bio = '',
     this.role = UserRole.student,
     required this.createdAt,
   });
@@ -81,12 +83,13 @@ class AppUser {
     return (first + last).toUpperCase();
   }
 
-  AppUser copyWith({String? fullName, String? program}) => AppUser(
+  AppUser copyWith({String? fullName, String? program, String? bio}) => AppUser(
         id: id,
         fullName: fullName ?? this.fullName,
         email: email,
         regNo: regNo,
         program: program ?? this.program,
+        bio: bio ?? this.bio,
         role: role,
         createdAt: createdAt,
       );
@@ -96,6 +99,7 @@ class AppUser {
         'email': email,
         'regNo': regNo,
         'program': program,
+        'bio': bio,
         'role': role.name,
         'createdAt': createdAt.toIso8601String(),
       };
@@ -106,6 +110,7 @@ class AppUser {
         email: j['email'] as String,
         regNo: j['regNo'] as String,
         program: j['program'] as String,
+        bio: j['bio'] as String? ?? '',
         role: UserRole.values.firstWhere((r) => r.name == j['role'],
             orElse: () => UserRole.student),
         createdAt: DateTime.tryParse(j['createdAt'] as String? ?? '') ??
@@ -224,7 +229,7 @@ class AuthService extends ChangeNotifier {
   }
 
   Future<void> updateProfile(
-      {required String fullName, required String program}) async {
+      {required String fullName, required String program, String? bio}) async {
     final user = currentUser;
     if (user == null) {
       throw const AuthException(
@@ -235,8 +240,8 @@ class AuthService extends ChangeNotifier {
     _check(Validators.program(program), 'program');
     await _guard(() => db
         .doc('users/${user.id}')
-        .update({'fullName': name, 'program': program}));
-    _user = user.copyWith(fullName: name, program: program);
+        .update({'fullName': name, 'program': program, if (bio != null) 'bio': bio.trim()}));
+    _user = user.copyWith(fullName: name, program: program, bio: bio?.trim());
     notifyListeners();
   }
 
