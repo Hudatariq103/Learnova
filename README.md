@@ -1,179 +1,103 @@
-# 📚 Learnova — Student Learning & Skill Exchange Platform
+<div align="center">🌿 Learnova
+Learn together. Share knowledge. Grow together.
+A university learning space where students can find academic resources, exchange skills and turn classmates into study partners.
 
-**Learnova** is a Flutter-based student learning platform designed to help university students share academic resources, discover new skills, connect with other students, and manage learning sessions.
 
-The project focuses on providing students with a simple and organized environment for collaborative learning.
 
----
 
-## ✨ Features
 
-- **User Authentication** – Student registration, login, validation, and session management.
-- **Home Dashboard** – A central dashboard with navigation to the main features.
-- **Academic Library** – Browse, upload, edit, and explore academic resources.
-- **PDF Viewer** – Preview resource documents.
-- **Skill Exchange** – Discover students and explore skills they can share.
-- **Student Profiles** – View student details and connect with other learners.
-- **Session Management** – Request, accept, reschedule, cancel, and complete learning sessions.
-- **Bookmarks** – Save library resources and find them in the Saved tab.
-- **Local Storage** – Accounts, skills, sessions, and bookmarks stay saved after a refresh or restart.
-- **Achievements** – View contributions and achievements.
-- **Profile Management** – Manage account information and skills.
 
-## 🛠️ Technologies Used
 
-- Flutter
-- Dart
-- Material Design 3
-- Custom Authentication Logic
-- SHA-256 / PBKDF2 Password Hashing
-- shared_preferences (local storage)
 
-## 📱 Application Screens
+Mobile Computing Lab · Air University Islamabad
+</div>💡 Why Learnova?
+We wanted to solve two problems that we face as university students: finding the right study material and finding someone who can help us understand a difficult topic.
 
-The application includes 15 screens:
-
-| # | Screen |
-|---|---|
-| 1 | Splash Screen |
-| 2 | Welcome Screen |
-| 3 | Login |
-| 4 | Sign Up |
-| 5 | Home Dashboard |
-| 6 | Academic Library |
-| 7 | Upload / Edit Resource |
-| 8 | PDF Viewer |
-| 9 | Discover Skills |
-| 10 | Student Details |
-| 11 | Manage My Skills |
-| 12 | My Sessions |
-| 13 | Book / Edit Session |
-| 14 | Achievements & Contributions |
-| 15 | My Profile |
-
-## 📂 Project Structure
-
-```text
+Instead of searching through endless class groups, students can use Learnova to find notes, share past papers, discover new skills and arrange learning sessions in one place.
+✨ What can you do with Learnova?
+Feature	What it does
+📚 Academic Library	Browse past papers, notes, lab material and assignments. Search by subject and filter by program or semester.
+📤 Resource Sharing	Upload, view, download, edit or delete your own PDFs. Bookmark helpful material for later.
+🤝 Skill Swap	Discover registered students, list what you can teach or want to learn, and send connection requests.
+🗓️ Study Sessions	Request, accept, reschedule, cancel or complete learning sessions.
+🎥 Online Learning	Generate a Google Meet link using the Google Calendar API.
+⭐ Feedback & Achievements	Review completed sessions and earn contribution points based on actual activity.
+🔐 Student Accounts	Sign up, log in, reset your password, edit your profile and manage your learning preferences.
+🌗 Personalized Theme	Switch between dark and light mode, with a responsive layout for smaller and wider screens.
+🎨 A little glimpse of Learnova
+Our interface uses a charcoal background, soft green, warm yellow and playful pastel accents to make studying feel a little less boring.
+<div align="center">
+  <img src="assets/images/library.jpg" width="30%" alt="Study resources illustration" />
+  <img src="assets/images/swap.jpg" width="30%" alt="Peer learning illustration" />
+  <img src="assets/images/session.jpg" width="30%" alt="Learning session illustration" />
+</div>📱 Our 15 screens
+Account & onboarding	Academic library	Peer learning & profile
+Splash	Academic Library	Discover Skills
+Welcome	Upload / Edit Resource	Student Details
+Sign In	PDF Viewer	Manage My Skills
+Sign Up	Home Dashboard	My Sessions
+My Profile		Book / Edit Session
+		Achievements
+🛠️ Behind the scenes
+Technology	What we used it for
+Flutter + Dart	Responsive UI, navigation, themes and application logic
+Firebase Authentication	Student registration, sign-in, password reset and session restoration
+Cloud Firestore	Profiles, skills, resources, connections, study sessions and feedback
+Google Calendar API	Creating Google Calendar events with Google Meet links
+file_picker + pdfrx	Selecting and displaying PDF documents
+HTTP + Google Sign-In + URL Launcher	Google authorization, API requests and opening meeting links
+🔄 CRUD in action
+- Create: Upload a PDF, add a skill or request a session.
+- Read: Retrieve academic resources, student profiles and sessions.
+- Update: Edit a profile, change resource details or reschedule a session.
+- Delete: Remove an owned resource or an unwanted skill.
+CRUD operations use the Firebase Flutter SDK. The external Google Calendar integration uses an authorized HTTP POST request to create an event and retrieve its meeting link.
+🏆 Small contributions count!
+Activity	Points
+Upload a resource	+20
+Complete a shared learning session	+50
+Receive a helpful mark from another student	+5
+New accounts begin with zero points and no artificial rating or achievement history.
+📂 Project structure
 Learnova/
-│
 ├── assets/
-│   └── images/
-│
+│   ├── images/
+│   └── papers/
 ├── lib/
 │   ├── main.dart
-│   ├── components.dart
+│   ├── firebase_options.dart
 │   ├── auth_service.dart
 │   ├── app_data.dart
-│   ├── auth_screens.dart
-│   ├── main_screens.dart
-│   ├── library_screens.dart
-│   ├── skill_screens.dart
-│   ├── session_screens.dart
-│   ├── profile_screens.dart
-│   ├── validators.dart
-│   └── sha256.dart
-│
+│   ├── meet_service.dart
+│   └── *_screens.dart
 ├── test/
-│   ├── auth_test.dart
-│   └── ui_smoke_test.dart
-│
+├── firestore.rules
 ├── pubspec.yaml
 └── README.md
-```
-
-## 🚀 Getting Started
-
-### Requirements
-
-- Flutter SDK
-- Dart SDK
-- Android Studio or VS Code
-- Android Emulator or Google Chrome
-
-### Installation
-
-1. Clone the repository:
-
-```bash
+🚀 Getting started
+Make sure Flutter is installed, then clone the repository and install the dependencies.
 git clone https://github.com/Hudatariq103/Learnova.git
-```
-
-2. Open the project folder:
-
-```bash
 cd Learnova
-```
-
-3. Generate the Flutter platform files if they are not already present:
-
-```bash
-flutter create --platforms=android,web,windows --project-name learnova .
-```
-
-4. Install dependencies:
-
-```bash
 flutter pub get
-```
-
-5. Run the application:
-
-```bash
-flutter run
-```
-
-To run specifically in Chrome:
-
-```bash
+If the web platform folder is missing, generate it:
+flutter create --platforms=web .
+Run Learnova in Chrome:
 flutter run -d chrome --web-port 8124
-```
-
-Use the same port every time, because the browser saves data separately for each port.
-
-## 🔐 Authentication
-
-Learnova includes custom authentication logic with:
-
-- Student registration and login.
-- Email and registration number validation.
-- Password strength validation.
-- Duplicate account prevention.
-- Salted PBKDF2-SHA256 password hashing.
-- Login attempt restrictions.
-- Session handling.
-- Student and moderator roles with permission checks.
-
-## 🧪 Testing
-
-The project includes tests for authentication and application navigation.
-
-Run the tests using:
-
-```bash
-flutter test
-```
-
-To analyze the project:
-
-```bash
+Firebase setup: Connect the app to your Firebase project, enable Email/Password authentication, and configure Cloud Firestore. Review and publish the included firestore.rules in the intended project. Google Calendar meeting creation also requires valid OAuth configuration and user consent.
+🧪 Testing
 flutter analyze
-```
+flutter test
+Tests are included for authentication, UI navigation, validation, resource filtering and shared data operations. Live connection requests, session synchronization and Google Calendar authorization should also be checked using real accounts.
+Note: Learnova includes 10 unique bundled exam PDFs. New PDF uploads currently have a 900 KB limit. Live synchronization depends on the deployed Firestore rules and a working internet connection.
 
-## ⚠️ Project Limitations
+👩‍💻 Meet the team
+- Huda Tariq
+- Hadia Aziz
+- Class: BSIT-3B
+- Course: Mobile Computing Lab
+- Instructor: Ms. Roomana Maroof
+- University: Air University Islamabad
+<div align="center">🌱 Made by students, for students.
 
-This version is a Flutter UI prototype with locally implemented authentication.
-
-- Accounts, skills, sessions and bookmarks are saved only on the device or browser in use.
-- No Firebase or external database is connected.
-- Academic resources and other students are sample data, so session requests are not sent to real users.
-- PDF viewing, uploads, downloads, and other backend-dependent actions are prototype implementations.
-- Email verification and password reset are not connected to an email service.
-
-## 🎯 Project Objective
-
-The main objective of Learnova is to encourage collaborative learning among university students by bringing academic resource sharing, skill exchange, and peer-to-peer learning sessions together in one application.
-
----
-
-**Developed as a Mobile Computing Lab Project**  
-**Air University Islamabad | BSIT-3B**
+Because learning is better when we do it together. 💚
+</div>
