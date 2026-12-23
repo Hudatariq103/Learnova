@@ -6,6 +6,12 @@
 
 A university learning space where students can find academic resources, exchange skills and turn classmates into study partners.
 
+[![Live Demo](https://img.shields.io/badge/🌐_Explore_Learnova-Live_Demo-397451?style=for-the-badge)](https://learnova-21487.web.app)
+
+[**Launch Learnova**](https://learnova-21487.web.app) · [**GitHub Repository**](https://github.com/Hudatariq103/Learnova)
+
+---
+
 ![Flutter](https://img.shields.io/badge/Flutter-397451?style=for-the-badge&logo=flutter&logoColor=D9F1DF)
 ![Dart](https://img.shields.io/badge/Dart-346C88?style=for-the-badge&logo=dart&logoColor=D2E9F2)
 ![Firebase](https://img.shields.io/badge/Firebase-856600?style=for-the-badge&logo=firebase&logoColor=FFF1BF)
@@ -15,6 +21,7 @@ A university learning space where students can find academic resources, exchange
 ![Skill Swap](https://img.shields.io/badge/Skill%20Swap-856600?style=flat-square)
 ![15 Screens](https://img.shields.io/badge/Screens-15-397451?style=flat-square)
 ![Dark and Light Mode](https://img.shields.io/badge/Theme-Dark%20%2B%20Light-202824?style=flat-square)
+![Deployment](https://img.shields.io/badge/Deployment-Live-397451?style=flat-square)
 
 **Mobile Computing Lab · Air University Islamabad**
 
@@ -28,6 +35,16 @@ We wanted to solve two problems that we face as university students: finding the
 
 Instead of searching through endless class groups, students can use Learnova to find notes, share past papers, discover new skills and arrange learning sessions in one place.
 
+Our goal is simple: make learning more accessible, organized and collaborative.
+
+## 🌐 Learnova is Live!
+
+Learnova has been deployed using Firebase Hosting and can be accessed directly through a web browser without installing the application.
+
+🔗 **Live Website:** [learnova-21487.web.app](https://learnova-21487.web.app)
+
+Students can create an account, explore academic resources and connect with other learners through the website.
+
 ## ✨ What can you do with Learnova?
 
 | Feature | What it does |
@@ -39,6 +56,7 @@ Instead of searching through endless class groups, students can use Learnova to 
 | 🎥 **Online Learning** | Generate a Google Meet link using the Google Calendar API. |
 | ⭐ **Feedback & Achievements** | Review completed sessions and earn contribution points based on actual activity. |
 | 🔐 **Student Accounts** | Sign up, log in, reset your password, edit your profile and manage your learning preferences. |
+| 🔔 **Notifications** | View incoming connection requests and session updates within the application. |
 | 🌗 **Personalized Theme** | Switch between dark and light mode, with a responsive layout for smaller and wider screens. |
 
 ## 🎨 A little glimpse of Learnova
@@ -46,12 +64,20 @@ Instead of searching through endless class groups, students can use Learnova to 
 Our interface uses a charcoal background, soft green, warm yellow and playful pastel accents to make studying feel a little less boring.
 
 <div align="center">
-  <img src="assets/images/library.jpg" width="30%" alt="Study resources illustration" />
-  <img src="assets/images/swap.jpg" width="30%" alt="Peer learning illustration" />
-  <img src="assets/images/session.jpg" width="30%" alt="Learning session illustration" />
+  <img src="assets/images/library.jpg" width="30%" alt="Academic resources" />
+  <img src="assets/images/swap.jpg" width="30%" alt="Peer learning" />
+  <img src="assets/images/session.jpg" width="30%" alt="Learning sessions" />
 </div>
 
-## 📱 Our 15 screens
+### Our design focuses on
+
+- 🌿 Soft and refreshing colors.
+- 🌙 Dark and light mode support.
+- 📱 Responsive layouts.
+- 🎨 Subject-specific illustrations.
+- ✨ Simple and interactive navigation.
+
+## 📱 Our 15 Screens
 
 | Account & onboarding | Academic library | Peer learning & profile |
 |---|---|---|
@@ -62,7 +88,7 @@ Our interface uses a charcoal background, soft green, warm yellow and playful pa
 | My Profile | | Book / Edit Session |
 | | | Achievements |
 
-## 🛠️ Behind the scenes
+## 🛠️ Behind the Scenes
 
 | Technology | What we used it for |
 |---|---|
@@ -70,29 +96,46 @@ Our interface uses a charcoal background, soft green, warm yellow and playful pa
 | **Firebase Authentication** | Student registration, sign-in, password reset and session restoration |
 | **Cloud Firestore** | Profiles, skills, resources, connections, study sessions and feedback |
 | **Google Calendar API** | Creating Google Calendar events with Google Meet links |
+| **Firebase Hosting** | Hosting the deployed web application |
 | **file_picker + pdfrx** | Selecting and displaying PDF documents |
 | **HTTP + Google Sign-In + URL Launcher** | Google authorization, API requests and opening meeting links |
 
-### 🔄 CRUD in action
+## 🔄 CRUD in Action
 
-- **Create:** Upload a PDF, add a skill or request a session.
-- **Read:** Retrieve academic resources, student profiles and sessions.
-- **Update:** Edit a profile, change resource details or reschedule a session.
-- **Delete:** Remove an owned resource or an unwanted skill.
+Learnova uses Firebase to perform Create, Read, Update and Delete operations.
 
-CRUD operations use the Firebase Flutter SDK. The external Google Calendar integration uses an authorized HTTP POST request to create an event and retrieve its meeting link.
+| Operation | Implementation |
+|---|---|
+| ➕ **Create** | Upload a PDF, add a skill or request a learning session. |
+| 👀 **Read** | Retrieve academic resources, student profiles and sessions. |
+| ✏️ **Update** | Edit a profile, change resource details or reschedule a session. |
+| 🗑️ **Delete** | Remove an owned resource or an unwanted skill. |
 
-### 🏆 Small contributions count!
+CRUD operations use the Firebase Flutter SDK.
+
+## 🎥 External API Integration
+
+Learnova integrates the **Google Calendar API** to support online peer-to-peer learning sessions.
+
+The application uses Google authorization and an HTTP POST request to create a calendar event and request a Google Meet conference link.
+
+Students can then use the generated meeting link for their online learning session.
+
+Google account authorization and a working internet connection are required for this feature.
+
+## 🏆 Small Contributions Count!
+
+Sharing knowledge deserves recognition. Learnova encourages students to participate through its contribution points system.
 
 | Activity | Points |
 |---|---:|
-| Upload a resource | +20 |
-| Complete a shared learning session | +50 |
-| Receive a helpful mark from another student | +5 |
+| 📤 Upload a resource | +20 |
+| 🤝 Complete a shared learning session | +50 |
+| 💚 Receive a helpful mark from another student | +5 |
 
 New accounts begin with zero points and no artificial rating or achievement history.
 
-## 📂 Project structure
+## 📂 Project Structure
 
 ```text
 Learnova/
@@ -112,29 +155,60 @@ Learnova/
 └── README.md
 ```
 
-## 🚀 Getting started
+## 🚀 Getting Started
 
-Make sure Flutter is installed, then clone the repository and install the dependencies.
+Make sure Flutter is installed on your computer.
+
+### 1. Clone the repository
 
 ```bash
 git clone https://github.com/Hudatariq103/Learnova.git
 cd Learnova
+```
+
+### 2. Install dependencies
+
+```bash
 flutter pub get
 ```
 
-If the web platform folder is missing, generate it:
+### 3. Generate web platform files if missing
 
 ```bash
 flutter create --platforms=web .
 ```
 
-Run Learnova in Chrome:
+### 4. Run Learnova
 
 ```bash
 flutter run -d chrome --web-port 8124
 ```
 
-**Firebase setup:** Connect the app to your Firebase project, enable Email/Password authentication, and configure Cloud Firestore. Review and publish the included `firestore.rules` in the intended project. Google Calendar meeting creation also requires valid OAuth configuration and user consent.
+### 🔥 Firebase Setup
+
+Connect the application to your Firebase project, enable Email/Password authentication and configure Cloud Firestore.
+
+Review and publish the included `firestore.rules` in the intended Firebase project.
+
+Google Calendar meeting creation also requires valid OAuth configuration and user consent.
+
+## ☁️ Deployment
+
+Learnova is deployed using Firebase Hosting.
+
+To build the web application:
+
+```bash
+flutter build web --release
+```
+
+To deploy an updated version after configuring Firebase Hosting:
+
+```bash
+firebase deploy --only hosting
+```
+
+**Live Application:** [https://learnova-21487.web.app](https://learnova-21487.web.app)
 
 ## 🧪 Testing
 
@@ -143,26 +217,48 @@ flutter analyze
 flutter test
 ```
 
-Tests are included for authentication, UI navigation, validation, resource filtering and shared data operations. Live connection requests, session synchronization and Google Calendar authorization should also be checked using real accounts.
+Tests are included for authentication, UI navigation, validation, resource filtering and shared data operations.
+
+Live connection requests, session synchronization and Google Calendar authorization should also be checked using real accounts.
+
+## 🌱 Future Improvements
+
+- Support for larger PDF uploads.
+- Personalized learning recommendations.
+- Real-time student messaging.
+- Improved notification system.
+- Additional subjects and university programs.
 
 > **Note:** Learnova includes 10 unique bundled exam PDFs. New PDF uploads currently have a 900 KB limit. Live synchronization depends on the deployed Firestore rules and a working internet connection.
 
 ---
 
-## 👩‍💻 Meet the team
+## 👩‍💻 Meet the Team
 
-- Huda Tariq
-- Hadia Aziz
+<div align="center">
+
+| Developer |
+|---|
+| 🌿 Huda Tariq |
+| 🌻 Hadia Aziz |
+
+</div>
 
 - **Class:** BSIT-3B
 - **Course:** Mobile Computing Lab
 - **Instructor:** Ms. Roomana Maroof
 - **University:** Air University Islamabad
 
+---
+
 <div align="center">
 
-🌱 **Made by students, for students.**
+### 🌱 Made by students, for students.
 
 Because learning is better when we do it together. 💚
+
+[![Visit Learnova](https://img.shields.io/badge/Visit_Learnova-397451?style=for-the-badge&logo=firebase&logoColor=white)](https://learnova-21487.web.app)
+
+**Learnova © 2026**
 
 </div>
