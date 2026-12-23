@@ -64,8 +64,12 @@ class MeetService {
           ? jsonDecode(res.body)['hangoutLink'] as String?
           : null;
       if (link == null) {
+        // Google explains the problem in error.message of its JSON reply.
+        final reason = res.body.contains('"message"')
+            ? ': ${jsonDecode(res.body)['error']?['message']}'
+            : '';
         throw MeetException(
-            'Google could not create the meeting (error ${res.statusCode}).');
+            'Google could not create the meeting (error ${res.statusCode})$reason');
       }
       return link;
     } on MeetException {
