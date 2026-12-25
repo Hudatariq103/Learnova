@@ -326,7 +326,7 @@ To deploy an updated version after configuring Firebase Hosting:
 firebase deploy --only hosting
 ```
 
-**Live Application:** [https://learnova-21487.web.app](https://learnova-21487.web.app)
+
 
 ## 🧪 Testing
 
