@@ -1,4 +1,4 @@
-<div align="center">
+ <div align="center">
 
 # 🌿 Learnova
 
@@ -45,7 +45,7 @@ Learnova has been deployed using Firebase Hosting and can be accessed directly t
 
 Students can create an account, explore academic resources and connect with other learners through the website.
 
-## ✨ What can you do with Learnova?
+## ✨ What Can You Do With Learnova?
 
 | Feature | What it does |
 |---|---|
@@ -54,12 +54,12 @@ Students can create an account, explore academic resources and connect with othe
 | 🤝 **Skill Swap** | Discover registered students, list what you can teach or want to learn, and send connection requests. |
 | 🗓️ **Study Sessions** | Request, accept, reschedule, cancel or complete learning sessions. |
 | 🎥 **Online Learning** | Generate a Google Meet link using the Google Calendar API. |
-| ⭐ **Feedback & Achievements** | Review completed sessions and earn contribution points based on actual activity. |
+| ⭐ **Feedback & Achievements** | Review completed sessions and earn contribution points based on activity. |
 | 🔐 **Student Accounts** | Sign up, log in, reset your password, edit your profile and manage your learning preferences. |
 | 🔔 **Notifications** | View incoming connection requests and session updates within the application. |
 | 🌗 **Personalized Theme** | Switch between dark and light mode, with a responsive layout for smaller and wider screens. |
 
-## 🎨 A little glimpse of Learnova
+## 🎨 A Little Glimpse of Learnova
 
 Our interface uses a charcoal background, soft green, warm yellow and playful pastel accents to make studying feel a little less boring.
 
@@ -69,7 +69,7 @@ Our interface uses a charcoal background, soft green, warm yellow and playful pa
   <img src="assets/images/session.jpg" width="30%" alt="Learning sessions" />
 </div>
 
-### Our design focuses on
+### Our Design Focuses On
 
 - 🌿 Soft and refreshing colors.
 - 🌙 Dark and light mode support.
@@ -79,7 +79,7 @@ Our interface uses a charcoal background, soft green, warm yellow and playful pa
 
 ## 📱 Our 15 Screens
 
-| Account & onboarding | Academic library | Peer learning & profile |
+| Account & Onboarding | Academic Library | Peer Learning & Profile |
 |---|---|---|
 | Splash | Academic Library | Discover Skills |
 | Welcome | Upload / Edit Resource | Student Details |
@@ -88,9 +88,109 @@ Our interface uses a charcoal background, soft green, warm yellow and playful pa
 | My Profile | | Book / Edit Session |
 | | | Achievements |
 
+---
+
+## 📸 Application & Integration Screenshots
+
+Here are some screenshots of the actual Learnova application and its integrations.
+
+### Application Screenshots
+
+<div align="center">
+
+<table>
+  <tr>
+    <td align="center">
+      <img src="screenshots/application/home.jpg" width="220" alt="Home Dashboard"/>
+      <br/><b>Home Dashboard</b>
+    </td>
+    <td align="center">
+      <img src="screenshots/application/home-overview.jpg" width="220" alt="Dashboard Overview"/>
+      <br/><b>Dashboard Overview</b>
+    </td>
+    <td align="center">
+      <img src="screenshots/application/library.jpg" width="220" alt="Academic Library"/>
+      <br/><b>Academic Library</b>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <img src="screenshots/application/library-resources.jpg" width="220" alt="Library Resources"/>
+      <br/><b>Library Resources</b>
+    </td>
+    <td align="center">
+      <img src="screenshots/application/skill-swap.jpg" width="220" alt="Skill Swap"/>
+      <br/><b>Skill Swap</b>
+    </td>
+    <td align="center">
+      <img src="screenshots/application/sessions.jpg" width="220" alt="Study Sessions"/>
+      <br/><b>Study Sessions</b>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <img src="screenshots/application/session-details.jpg" width="220" alt="Session Details"/>
+      <br/><b>Session Details</b>
+    </td>
+    <td align="center">
+      <img src="screenshots/application/profile.jpg" width="220" alt="Student Profile"/>
+      <br/><b>Student Profile</b>
+    </td>
+  </tr>
+</table>
+
+</div>
+
+### 🔌 Google Calendar API Integration
+
+Learnova integrates the Google Calendar API to support online study sessions and Google Meet meeting links.
+
+<div align="center">
+
+<table>
+  <tr>
+    <td align="center">
+      <img src="screenshots/api/google-meet.jpg" width="280" alt="Google Meet Integration"/>
+      <br/><b>Google Meet Integration</b>
+    </td>
+    <td align="center">
+      <img src="screenshots/api/calendar-event.jpg" width="280" alt="Google Calendar Event"/>
+      <br/><b>Google Calendar Event</b>
+    </td>
+  </tr>
+</table>
+
+</div>
+
+### 🔔 In-App Notifications
+
+Learnova provides in-app notifications to keep students informed about study session activities.
+
+<div align="center">
+
+<img src="screenshots/notifications/session-notification.jpg" width="350" alt="Study Session Notification"/>
+
+<br/>
+<b>Study Session Notification</b>
+
+</div>
+
+### ⏰ Alarms & Reminders
+
+<div align="center">
+
+<img src="screenshots/alarms/alarm.jpg" width="280" alt="Study Alarm"/>
+
+<br/>
+<b>Study Alarm</b>
+
+</div>
+
+---
+
 ## 🛠️ Behind the Scenes
 
-| Technology | What we used it for |
+| Technology | What We Used It For |
 |---|---|
 | **Flutter + Dart** | Responsive UI, navigation, themes and application logic |
 | **Firebase Authentication** | Student registration, sign-in, password reset and session restoration |
@@ -113,13 +213,22 @@ Learnova uses Firebase to perform Create, Read, Update and Delete operations.
 
 CRUD operations use the Firebase Flutter SDK.
 
+## 🔐 Role-Based Access Control
+
+Learnova includes two user roles:
+
+- **Student:** Accesses learning features and manages their own resources.
+- **Moderator:** Has additional permissions to manage resources and review reports.
+
+Permissions are checked through the application's authorization logic and Firestore security rules.
+
 ## 🎥 External API Integration
 
 Learnova integrates the **Google Calendar API** to support online peer-to-peer learning sessions.
 
-The application uses Google authorization and an HTTP POST request to create a calendar event and request a Google Meet conference link.
+The application uses Google authorization and HTTP requests to create calendar events and request Google Meet conference links.
 
-Students can then use the generated meeting link for their online learning session.
+Students can then use the generated meeting link for their online learning sessions.
 
 Google account authorization and a working internet connection are required for this feature.
 
@@ -133,7 +242,7 @@ Sharing knowledge deserves recognition. Learnova encourages students to particip
 | 🤝 Complete a shared learning session | +50 |
 | 💚 Receive a helpful mark from another student | +5 |
 
-New accounts begin with zero points and no artificial rating or achievement history.
+New accounts begin with zero points.
 
 ## 📂 Project Structure
 
@@ -142,6 +251,12 @@ Learnova/
 ├── assets/
 │   ├── images/
 │   └── papers/
+├── screenshots/
+│   ├── application/
+│   ├── api/
+│   ├── notifications/
+│   ├── alarms/
+│   └── calendar/
 ├── lib/
 │   ├── main.dart
 │   ├── firebase_options.dart
@@ -159,20 +274,20 @@ Learnova/
 
 Make sure Flutter is installed on your computer.
 
-### 1. Clone the repository
+### 1. Clone the Repository
 
 ```bash
 git clone https://github.com/Hudatariq103/Learnova.git
 cd Learnova
 ```
 
-### 2. Install dependencies
+### 2. Install Dependencies
 
 ```bash
 flutter pub get
 ```
 
-### 3. Generate web platform files if missing
+### 3. Generate Web Platform Files If Missing
 
 ```bash
 flutter create --platforms=web .
@@ -186,11 +301,14 @@ flutter run -d chrome --web-port 8124
 
 ### 🔥 Firebase Setup
 
-Connect the application to your Firebase project, enable Email/Password authentication and configure Cloud Firestore.
+To run the project with your own Firebase setup:
 
-Review and publish the included `firestore.rules` in the intended Firebase project.
-
-Google Calendar meeting creation also requires valid OAuth configuration and user consent.
+1. Create a Firebase project.
+2. Configure Firebase for Flutter.
+3. Enable Email/Password authentication.
+4. Set up Cloud Firestore.
+5. Publish the included Firestore security rules.
+6. Configure Google OAuth credentials and Calendar API access for meeting creation.
 
 ## ☁️ Deployment
 
@@ -229,7 +347,7 @@ Live connection requests, session synchronization and Google Calendar authorizat
 - Improved notification system.
 - Additional subjects and university programs.
 
-> **Note:** Learnova includes 10 unique bundled exam PDFs. New PDF uploads currently have a 900 KB limit. Live synchronization depends on the deployed Firestore rules and a working internet connection.
+> **Project Note:** Learnova includes 10 bundled exam PDFs. New PDF uploads currently have a 900 KB limit. Live synchronization depends on the deployed Firestore rules and a working internet connection.
 
 ---
 
