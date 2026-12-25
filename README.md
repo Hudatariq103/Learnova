@@ -41,7 +41,7 @@ Our goal is simple: make learning more accessible, organized and collaborative.
 
 Learnova has been deployed using Firebase Hosting and can be accessed directly through a web browser without installing the application.
 
-🔗 **Live Website:** [learnova-21487.web.app](https://learnova-21487.web.app)
+
 
 Students can create an account, explore academic resources and connect with other learners through the website.
 
